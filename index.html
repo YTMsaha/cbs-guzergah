@@ -120,8 +120,9 @@
   const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.8.4";
+  const APP_VERSION = "1.8.5";
   const CHANGELOG = [
+    {v:"1.8.5", d:"2026-11-27", notes:["KMZ ve envanter JSON'u hazırlandığında 'Mail ile Gönder' penceresi açılır: alıcı (yuregirtmenvanter@turktelekom.com.tr), konu ve mail metni hazır gelir","Mail metninde hazırlayan, tarih, santral, SD, lokal, kayıt no, gönderim no ve iş büyüklüğü (direk, kutu, hat, metraj / envanter için kutu ve port sayıları) 'Alan: değer' biçiminde yer alır","'Paylaş (dosya ekli)' dosyayı mail uygulamasına ekli gönderir; 'Mail taslağını aç' alıcı ve metni hazır taslak açar (dosya elle eklenir); 'Dosyayı kaydet' cihaza indirir"]},
     {v:"1.8.4", d:"2026-11-20", notes:["Yeni Lokal açılırken aynı Santral/SD/Lokal adıyla kayıt zaten varsa 'Bu lokalde kayıt var, onu açıp devam etmek ister misiniz?' diye soruluyor (Mevcut Kaydı Aç / Yeni Kayıt Aç)"]},
     {v:"1.8.3", d:"2026-11-20", notes:["Envanter penceresindeki 'Envanter Düzeltildi' işareti kaldırıldı: düzeltme CBS/Backoffice ekibi tarafından CBS kontrol uygulamasında işaretlenecek","Envanter JSON'una her kutu için sabit KutuNo eklendi (aynı lokalin envanteri tekrar gönderilse de kontrol uygulaması hangi kutu olduğunu tanıyabilsin diye)"]},
     {v:"1.8.2", d:"2026-11-20", notes:["Kutu Abone Envanteri: kutu/splitter popup'ındaki 'Abone Envanteri' butonu (ve ⋮ menüsündeki 'Kutu Abone Envanteri' listesi) ayrı bir pencere açar; pencere kutunun kapasitesi kadar port satırı gösterir","Her port için durum (Boş / Dolu / Arızalı / Rezerve), abone hizmet numarası ve not girilir. Abone adı/telefon/adres tutulmaz","Kutu için 'Envanter düzeltildi' işareti: işaretleyen kişi ve tarih kaydedilir (takip amaçlı), geri alınabilir","Envanter bilgisi KMZ'ye girmez; ⋮ menüsünden 'Envanteri JSON Aktar' ile ayrı dosya olarak alınır (CBS kontrol uygulamasında okunacak)","KMZ'den NoktaNo / KutuNo / KabloNo alanları kaldırıldı (gereksizdi); KayitNo, KmzUretimNo ve iş büyüklüğü adetleri korunuyor"]},
@@ -1295,6 +1296,61 @@ ${docExt}
 </kml>`;
   }
 
+  const MAIL_TO = "yuregirtmenvanter@turktelekom.com.tr";
+  function dmy(d){ const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear()+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+  function mailKMZ(filename, sayim, now){
+    const tarih = dmy(now);
+    const subject = `CBS KMZ | ${state.santralAdi||'-'} | SD${state.sahaDolabiNo||'-'} | ${state.lokalAdi||'-'} | ${getUser()} | ${tarih.slice(0,10)}`;
+    const body = [
+      "CBS GÜZERGAH KMZ GÖNDERİMİ","",
+      "Hazırlayan: "+getUser(),
+      "Tarih: "+tarih,
+      "Santral: "+(state.santralAdi||'-'),
+      "SD: "+(state.sahaDolabiNo||'-'),
+      "Lokal: "+(state.lokalAdi||'-'),
+      "Kayıt No: "+state.id,
+      "Gönderim No: "+(state.kmzCount||1),
+      "Uygulama: CBS Güzergah v"+APP_VERSION,"",
+      "Direk: "+sayim.direk,
+      "Bina noktası: "+sayim.bina,
+      "Kutu: "+sayim.kutu,
+      "Splitter: "+sayim.splitter,
+      "Hat: "+sayim.hat,
+      "Kablo: "+sayim.kablo+" (bakır "+sayim.bakir+", fiber "+sayim.fiber+")",
+      "Hat uzunluğu (m): "+sayim.uzunluk,"",
+      "Dosya: "+filename,
+      "(KMZ dosyası bu maile ekli olmalıdır.)"
+    ].join("\r\n");
+    return {subject, body};
+  }
+  function saveBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast("Dosya kaydedildi: "+filename);
+  }
+  function sendDialog(file, blob, filename, m, label){
+    const canShare = !!(navigator.canShare && navigator.canShare({files:[file]}));
+    const link = "mailto:"+MAIL_TO+"?subject="+encodeURIComponent(m.subject)+"&body="+encodeURIComponent(m.body);
+    const o = buildOverlay(`
+      <h2>Mail ile Gönder</h2>
+      <p class="hint">${escapeHtml(label)} hazır: <b>${escapeHtml(filename)}</b></p>
+      <div class="field" style="font-size:12px;"><b>Alıcı:</b> ${escapeHtml(MAIL_TO)}<br><b>Konu:</b> ${escapeHtml(m.subject)}</div>
+      ${canShare?'<div class="btn-row"><button class="btn btn-primary" id="sd-share">Paylaş (dosya ekli)</button></div><p class="hint" style="margin:8px 0 14px;">Mail uygulamanızı seçin; konu ve metin hazır gelir. Alıcı adresi panoya kopyalanır, Kime alanına yapıştırın.</p>':''}
+      <div class="btn-row"><a class="btn btn-secondary" id="sd-mail" href="${link}" style="text-decoration:none;text-align:center;">Mail taslağını aç</a><button class="btn btn-secondary" id="sd-save">Dosyayı kaydet</button></div>
+      <p class="hint" style="margin:8px 0 14px;">Taslakta alıcı, konu ve metin hazırdır; önce dosyayı kaydedip taslağa ek olarak ekleyin.</p>
+      <div class="btn-row"><button class="btn btn-secondary" id="sd-close">Kapat</button></div>`, false);
+    const sh = o.querySelector('#sd-share');
+    if(sh) sh.onclick = async ()=>{
+      try{ if(navigator.clipboard) await navigator.clipboard.writeText(MAIL_TO); }catch(e){}
+      try{ await navigator.share({files:[file], title:m.subject, text:m.body}); toast("Paylaşım penceresi kapandı"); closeOverlay(o); }
+      catch(e){ if(e && e.name!=='AbortError') toast("Paylaşılamadı, 'Dosyayı kaydet' ile devam edin"); }
+    };
+    o.querySelector('#sd-save').onclick = ()=>saveBlob(blob, filename);
+    o.querySelector('#sd-close').onclick = ()=>closeOverlay(o);
+  }
+
   async function exportKMZ(){
     if(!state.nodes.length){ toast("Önce en az bir nokta ekleyin"); return; }
     if(!getUser()){ askUserName(false, exportKMZ); return; }
@@ -1313,19 +1369,7 @@ ${docExt}
     const filename = `${safeSantral}-${safeSd}-${safeLok}-${stamp}_v${APP_VERSION}.kmz`;
     const file = new File([blob], filename, {type:'application/vnd.google-earth.kmz'});
 
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      try{
-        await navigator.share({files:[file], title: filename});
-        toast("Paylaşıldı");
-        return;
-      }catch(e){ /* kullanıcı iptal etti veya paylaşım başarısız oldu, indirmeye düş */ }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast("KMZ indirildi: " + filename);
+    sendDialog(file, blob, filename, mailKMZ(filename, kmzOzet(), now), "KMZ");
   }
 
   // ---------- Kutu Abone Envanteri ----------
@@ -1472,14 +1516,28 @@ ${docExt}
     const safe = (v)=> (v||'').toString().trim().replace(/[^a-zA-Z0-9ığüşöçİĞÜŞÖÇ_-]/g,'_') || 'NA';
     const filename = `${safe(state.santralAdi)}-${safe(state.sahaDolabiNo)}-${safe(state.lokalAdi)}-${stamp}_envanter_v${APP_VERSION}.json`;
     const file = new File([blob], filename, {type:'application/json'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      try{ await navigator.share({files:[file], title:filename}); toast("Paylaşıldı"); return; }catch(e){}
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href=url; a.download=filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast("JSON indirildi: "+filename);
+    const tarih = dmy(now);
+    const oz = data.ozet;
+    const m = {
+      subject: `CBS Envanter | ${state.santralAdi||'-'} | SD${state.sahaDolabiNo||'-'} | ${state.lokalAdi||'-'} | ${getUser()} | ${tarih.slice(0,10)}`,
+      body: [
+        "CBS KUTU ABONE ENVANTERİ GÖNDERİMİ","",
+        "Hazırlayan: "+getUser(),
+        "Tarih: "+tarih,
+        "Santral: "+(state.santralAdi||'-'),
+        "SD: "+(state.sahaDolabiNo||'-'),
+        "Lokal: "+(state.lokalAdi||'-'),
+        "Kayıt No: "+state.id,
+        "Uygulama: CBS Güzergah v"+APP_VERSION,"",
+        "Kutu sayısı: "+oz.kutuSayisi,
+        "Toplam port: "+oz.toplamPort,
+        "Dolu port (abone): "+oz.doluPort,
+        "Arızalı port: "+oz.arizaliPort,"",
+        "Dosya: "+filename,
+        "(Envanter JSON dosyası bu maile ekli olmalıdır.)"
+      ].join("\r\n")
+    };
+    sendDialog(file, blob, filename, m, "Envanter dosyası");
   }
 
   // ---------- Modal helper ----------
