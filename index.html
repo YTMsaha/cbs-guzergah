@@ -120,8 +120,9 @@
   const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.8.5";
+  const APP_VERSION = "1.8.6";
   const CHANGELOG = [
+    {v:"1.8.6", d:"2026-11-30", notes:["'Paylaş (dosya ekli)' düzeltildi: paylaşım düğmeye basıldığı anda başlatılır; olmazsa konu/metin ve dosya türü değiştirilerek otomatik yeniden denenir","Paylaşım yine olmazsa hata türü ekranda yazar (tanı için)"]},
     {v:"1.8.5", d:"2026-11-27", notes:["KMZ ve envanter JSON'u hazırlandığında 'Mail ile Gönder' penceresi açılır: alıcı (yuregirtmenvanter@turktelekom.com.tr), konu ve mail metni hazır gelir","Mail metninde hazırlayan, tarih, santral, SD, lokal, kayıt no, gönderim no ve iş büyüklüğü (direk, kutu, hat, metraj / envanter için kutu ve port sayıları) 'Alan: değer' biçiminde yer alır","'Paylaş (dosya ekli)' dosyayı mail uygulamasına ekli gönderir; 'Mail taslağını aç' alıcı ve metni hazır taslak açar (dosya elle eklenir); 'Dosyayı kaydet' cihaza indirir"]},
     {v:"1.8.4", d:"2026-11-20", notes:["Yeni Lokal açılırken aynı Santral/SD/Lokal adıyla kayıt zaten varsa 'Bu lokalde kayıt var, onu açıp devam etmek ister misiniz?' diye soruluyor (Mevcut Kaydı Aç / Yeni Kayıt Aç)"]},
     {v:"1.8.3", d:"2026-11-20", notes:["Envanter penceresindeki 'Envanter Düzeltildi' işareti kaldırıldı: düzeltme CBS/Backoffice ekibi tarafından CBS kontrol uygulamasında işaretlenecek","Envanter JSON'una her kutu için sabit KutuNo eklendi (aynı lokalin envanteri tekrar gönderilse de kontrol uygulaması hangi kutu olduğunu tanıyabilsin diye)"]},
@@ -1342,10 +1343,31 @@ ${docExt}
       <p class="hint" style="margin:8px 0 14px;">Taslakta alıcı, konu ve metin hazırdır; önce dosyayı kaydedip taslağa ek olarak ekleyin.</p>
       <div class="btn-row"><button class="btn btn-secondary" id="sd-close">Kapat</button></div>`, false);
     const sh = o.querySelector('#sd-share');
-    if(sh) sh.onclick = async ()=>{
-      try{ if(navigator.clipboard) await navigator.clipboard.writeText(MAIL_TO); }catch(e){}
-      try{ await navigator.share({files:[file], title:m.subject, text:m.body}); toast("Paylaşım penceresi kapandı"); closeOverlay(o); }
-      catch(e){ if(e && e.name!=='AbortError') toast("Paylaşılamadı, 'Dosyayı kaydet' ile devam edin"); }
+    if(sh) sh.onclick = ()=>{
+      // Kullanıcı etkinliği kaybolmasın: paylaşım hemen çağrılır, pano kopyası beklenmez
+      try{ if(navigator.clipboard) navigator.clipboard.writeText(MAIL_TO).catch(()=>{}); }catch(e){}
+      const asZip = (file.type==='application/json') ? file : new File([blob], filename, {type:'application/zip'});
+      const denemeler = [
+        {files:[file], title:m.subject, text:m.body},
+        {files:[file], text:m.body},
+        {files:[file], title:m.subject},
+        {files:[file]},
+        {files:[asZip], title:m.subject}
+      ];
+      (async ()=>{
+        let sonHata = null;
+        for(const d of denemeler){
+          try{
+            if(navigator.canShare && !navigator.canShare({files:d.files})) continue;
+            await navigator.share(d);
+            toast("Paylaşım penceresi kapandı"); closeOverlay(o); return;
+          }catch(e){
+            if(e && e.name==='AbortError') return;
+            sonHata = e;
+          }
+        }
+        toast("Paylaşılamadı ("+(sonHata&&sonHata.name?sonHata.name:'hata')+"). 'Dosyayı kaydet' ile devam edin");
+      })();
     };
     o.querySelector('#sd-save').onclick = ()=>saveBlob(blob, filename);
     o.querySelector('#sd-close').onclick = ()=>closeOverlay(o);
