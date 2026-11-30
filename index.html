@@ -120,8 +120,9 @@
   const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.8.9";
+  const APP_VERSION = "1.9.0";
   const CHANGELOG = [
+    {v:"1.9.0", d:"2026-11-30", notes:["⋮ menüsüne 'Yedekle' eklendi: tüm kayıtlar (lokaller, noktalar, hatlar, kutu abone envanteri), Ad Soyad ve harita tercihi tarihli tek bir yedek dosyası (.json) olarak İndirilenler klasörüne kaydedilir","⋮ menüsüne 'Yedekten Geri Yükle' eklendi: yedek dosyası seçilir ve doğrulanır, içindeki kayıtlar gösterilir; 'Birleştir' (mevcut kayıtlar korunur, aynı kaydın yenisi alınır) veya 'Üzerine Yaz' (cihazdaki kayıtlar silinip yedektekiler yüklenir) seçilir, işlemden önce onay istenir","Kalıcı depolama izni isteniyor: tarayıcının yer açmak için uygulama verilerini kendiliğinden silmesi engellenir. Durumu ⋮ menüsünde görünür","Menüde son yedek tarihi gösteriliyor; 7 günden eski veya hiç yedek yoksa kırmızı uyarı çıkıyor. Not: Chrome'da 'çerezler ve site verileri' silinirse kalıcı depolama da kayıtları korumaz, bu yüzden düzenli yedek alın ve yedek dosyasını telefon dışına (mail, bilgisayar) da kopyalayın"]},
     {v:"1.8.9", d:"2026-11-30", notes:["KMZ dosyası artık doğru dosya türüyle (Google Earth KMZ) kaydediliyor; Android'in dosyanın sonuna '.zip' ekleyip mail ile zip olarak gitmesi düzeltildi"]},
     {v:"1.8.8", d:"2026-11-30", notes:["Mail ile Gönder penceresi iki adıma indirildi: 1) Dosyayı kaydet, 2) Mail taslağını aç (alıcı, konu ve metin hazır; dosya ataçla eklenir). 'Paylaş (dosya ekli)' kaldırıldı: Android tarayıcısı KMZ/JSON dosyalarının doğrudan paylaşımını engelliyor (NotAllowedError)"]},
     {v:"1.8.7", d:"2026-11-30", notes:["Başlıkta sürüm bilgisinin yanına '⟳ Yenile' düğmesi: önbelleği temizleyip uygulamayı en güncel sürümle yeniden açar (kayıtlarınız silinmez)","'Paylaş (dosya ekli)' her dokunuşta farklı bir yöntem dener (4 yöntem); hata türü ve açıklaması ekranda görünür"]},
@@ -165,7 +166,9 @@
     const t = Date.now();
     return {id:newRecordId(), createdAt:t, savedAt:t, kmzAt:null, keepAt:null, lokalAdi:"", santralAdi:"", sahaDolabiNo:"", nodes:[], edges:[], nextId:1};
   }
+  let restoring = false; // geri yükleme sonrası yeniden açılırken eski verinin tekrar yazılmasını engeller
   function persist(){
+    if(restoring) return;
     try{ localStorage.setItem(RECORDS_KEY, JSON.stringify({activeId:state.id, records:records})); }
     catch(e){ toast("Kayıt cihaza yazılamadı (depolama dolu olabilir)", 3500); }
   }
@@ -254,6 +257,7 @@
       else checkStale();
     });
     registerSW();
+    requestPersist();
     document.getElementById('menuBtn').addEventListener('click', openSessionMenu);
     document.getElementById('exportBtn').addEventListener('click', exportKMZ);
   }
@@ -1147,11 +1151,13 @@
       <div class="field">Direk/Bina: ${state.nodes.length} · Kutu: ${state.nodes.filter(n=>n.box).length} · Hat: ${state.edges.length}</div>
       <div class="field" style="color:var(--gray);">Son kayıt: ${fmtDate(state.savedAt)}<br>KMZ üretildi: ${fmtDate(state.kmzAt)}</div>
       <div class="field" style="color:var(--gray);">Hazırlayan: ${escapeHtml(getUser()||'-')}<br>Sürüm: v${APP_VERSION}</div>
+      ${backupStatusHtml()}
       <div class="btn-row"><button class="btn btn-primary" id="sm-records">Kayıtlarım (${records.length})</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-new">+ Yeni Lokal</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-env">Kutu Abone Envanteri</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-envjson">Envanteri JSON Aktar</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-rename">Lokal/Santral/SD Değiştir</button></div>
+      <div class="btn-row"><button class="btn btn-secondary" id="sm-backup">💾 Yedekle</button><button class="btn btn-secondary" id="sm-restore">📂 Yedekten Geri Yükle</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-user">Ad Soyad Değiştir</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-changelog">Sürüm Notları</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-close">Kapat</button></div>
@@ -1161,9 +1167,185 @@
     overlay.querySelector('#sm-env').onclick = ()=>{ closeOverlay(overlay); openEnvanterList(); };
     overlay.querySelector('#sm-envjson').onclick = ()=>{ closeOverlay(overlay); exportEnvanterJSON(); };
     overlay.querySelector('#sm-rename').onclick = ()=>{ closeOverlay(overlay); askLokalAdi(false); };
+    overlay.querySelector('#sm-backup').onclick = ()=>{ closeOverlay(overlay); backupNow(); };
+    overlay.querySelector('#sm-restore').onclick = ()=>{ closeOverlay(overlay); pickBackupFile(); };
     overlay.querySelector('#sm-user').onclick = ()=>{ closeOverlay(overlay); askUserName(false); };
     overlay.querySelector('#sm-changelog').onclick = ()=>{ closeOverlay(overlay); openChangelog(); };
     overlay.querySelector('#sm-close').onclick = ()=>closeOverlay(overlay);
+  }
+
+  // ---------- Yedekle / Geri yükle / Kalıcı depolama ----------
+  const BACKUP_KEY = "cbs_guzergah_last_backup_v1";
+  const BACKUP_TYPE = "cbs-guzergah-yedek";
+  const BACKUP_WARN_DAYS = 7;
+  let persistState = null; // true | false | null (desteklenmiyor)
+
+  function requestPersist(){
+    try{
+      if(!(navigator.storage && navigator.storage.persist)) return;
+      navigator.storage.persisted().then(function(p){
+        if(p){ persistState = true; return; }
+        return navigator.storage.persist().then(function(g){ persistState = !!g; });
+      }).catch(function(){});
+    }catch(e){}
+  }
+  function lastBackup(){ try{ return +localStorage.getItem(BACKUP_KEY)||0; }catch(e){ return 0; } }
+  function backupStatusHtml(){
+    const t = lastBackup();
+    const old = records.length && (!t || Date.now()-t > BACKUP_WARN_DAYS*86400000);
+    const ps = persistState===true ? 'Açık' : persistState===false ? 'Verilmedi (düzenli yedek alın)' : 'Desteklenmiyor';
+    return `<div class="field" style="font-size:12px;color:${old?'var(--red)':'var(--gray)'};">Son yedek: ${t?fmtDate(t):'hiç alınmadı'}${old?' ⚠ yedek almanız önerilir':''}<br><span style="color:var(--gray);">Kalıcı depolama: ${ps}</span></div>`;
+  }
+  function allAppKeys(){
+    const out = {};
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf('cbs_')===0 && k!==BACKUP_KEY) out[k] = localStorage.getItem(k);
+    }
+    return out;
+  }
+  function backupNow(){
+    if(state.lokalAdi) save();
+    requestPersist();
+    getInstallId(); // kurulum no da yedeğe girsin
+    let veriler;
+    try{ veriler = allAppKeys(); }catch(e){ toast("Veriler okunamadı", 3000); return; }
+    const now = new Date();
+    const data = {
+      tur:BACKUP_TYPE, surum:1, uygulamaSurumu:APP_VERSION, yedekTarihi:now.toISOString(),
+      hazirlayanAdSoyad:getUser(), kurulumNo:getInstallId(), cihaz:deviceSummary(),
+      kayitSayisi:records.length,
+      kayitlar:records.map(r=>({lokal:r.lokalAdi||'', santral:r.santralAdi||'', sd:r.sahaDolabiNo||'', sonKayit:r.savedAt||null})),
+      veriler:veriler
+    };
+    const p = n=>String(n).padStart(2,'0');
+    const stamp = now.getFullYear()+p(now.getMonth()+1)+p(now.getDate())+"_"+p(now.getHours())+p(now.getMinutes());
+    const who = (getUser()||'').trim().replace(/[^a-zA-Z0-9ığüşöçİĞÜŞÖÇ]+/g,'_') || 'kullanici';
+    const filename = `cbs-guzergah-yedek_${who}_${stamp}.json`;
+    saveBlob(new Blob([JSON.stringify(data)], {type:'application/json'}), filename);
+    try{ localStorage.setItem(BACKUP_KEY, String(now.getTime())); }catch(e){}
+    const o = buildOverlay(`
+      <h2>Yedek alındı</h2>
+      <p class="hint"><b>${escapeHtml(filename)}</b><br>${records.length} kayıt · telefonun İndirilenler klasörüne kaydedildi.</p>
+      <p style="font-size:13px;">Chrome'da site verileri silinirse veya telefon değişirse bu dosya ile ⋮ › <b>Yedekten Geri Yükle</b> yaparak kayıtlarınızı geri alabilirsiniz. Dosyayı ayrıca kendinize mail atmanız veya bilgisayara kopyalamanız önerilir.</p>
+      <div class="btn-row"><button class="btn btn-primary" id="bk-ok">Tamam</button></div>`, true);
+    o.querySelector('#bk-ok').onclick = ()=>closeOverlay(o);
+  }
+  function pickBackupFile(){
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.style.display = 'none';
+    inp.onchange = function(){
+      const f = inp.files && inp.files[0];
+      if(inp.parentNode) inp.parentNode.removeChild(inp);
+      if(!f) return;
+      const rd = new FileReader();
+      rd.onload = function(){ handleBackupText(String(rd.result||''), f.name); };
+      rd.onerror = function(){ toast("Dosya okunamadı", 3000); };
+      rd.readAsText(f);
+    };
+    document.body.appendChild(inp);
+    inp.click();
+  }
+  function parseBackup(text){
+    let d;
+    try{ d = JSON.parse(text); }catch(e){ throw "Dosya okunamadı: geçerli bir JSON değil."; }
+    if(!d || d.tur!==BACKUP_TYPE || !d.veriler || typeof d.veriler!=='object'){
+      if(d && d.tur==='kutu-abone-envanter') throw "Bu dosya bir envanter dosyası, yedek dosyası değil.";
+      throw "Bu dosya CBS Güzergah yedek dosyası değil.";
+    }
+    if((+d.surum||0) > 1) throw "Bu yedek daha yeni bir uygulama sürümüyle alınmış. Önce ⟳ Yenile ile uygulamayı güncelleyin.";
+    const recs = [];
+    const raw = d.veriler[RECORDS_KEY];
+    if(raw!=null){
+      let rd;
+      try{ rd = JSON.parse(raw); }catch(e){ throw "Yedekteki kayıt verisi bozuk."; }
+      if(!rd || !Array.isArray(rd.records)) throw "Yedekteki kayıt verisi bozuk.";
+      rd.records.forEach(r=>{ if(r && typeof r==='object' && Array.isArray(r.nodes||[]) && Array.isArray(r.edges||[])) recs.push(normalizeRecord(r)); });
+      d._activeId = rd.activeId;
+    }
+    Object.keys(d.veriler).forEach(k=>{ if(k.indexOf('cbs_')!==0 || typeof d.veriler[k]!=='string') delete d.veriler[k]; });
+    d._records = recs;
+    return d;
+  }
+  function handleBackupText(text, fname){
+    let d;
+    try{ d = parseBackup(text); }
+    catch(err){
+      const e = buildOverlay(`<h2>Yedek yüklenemedi</h2><p class="hint">${escapeHtml(fname)}</p><p style="font-size:13px;">${escapeHtml(String(err))}</p>
+        <div class="btn-row"><button class="btn btn-secondary" id="re-ok">Kapat</button></div>`, true);
+      e.querySelector('#re-ok').onclick = ()=>closeOverlay(e);
+      return;
+    }
+    if(state.lokalAdi) save();
+    const recs = d._records;
+    const curIds = new Set(records.map(r=>r.id));
+    let yeni=0, guncel=0, ayni=0;
+    recs.forEach(r=>{
+      const c = records.find(x=>x.id===r.id);
+      if(!c) yeni++; else if((r.savedAt||0) > (c.savedAt||0)) guncel++; else ayni++;
+    });
+    const list = recs.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)).map(r=>
+      `<li>${escapeHtml(r.lokalAdi||'(adsız)')} <span style="color:var(--gray);">· ${escapeHtml(r.santralAdi||'-')} / SD${escapeHtml(r.sahaDolabiNo||'-')} · ${r.nodes.length} nokta · ${fmtDate(r.savedAt)}${curIds.has(r.id)?' · cihazda var':''}</span></li>`).join('');
+    const o = buildOverlay(`
+      <h2>Yedekten Geri Yükle</h2>
+      <p class="hint">${escapeHtml(fname)}<br>Yedek tarihi: ${fmtDate(Date.parse(d.yedekTarihi))} · Hazırlayan: ${escapeHtml(d.hazirlayanAdSoyad||'-')} · v${escapeHtml(d.uygulamaSurumu||'-')}</p>
+      <div class="field" style="font-size:13px;"><b>Yedekte ${recs.length} kayıt var</b> (cihazda ${records.length} kayıt)
+        <ul style="margin:6px 0 0 18px;padding:0;font-size:12px;max-height:30vh;overflow:auto;">${list||'<li>Kayıt yok</li>'}</ul></div>
+      <div class="field" style="font-size:12px;background:#f3f6f9;border-radius:8px;padding:8px 10px;">
+        <b>Birleştir:</b> cihazdaki kayıtlar korunur; yedekteki ${yeni} yeni kayıt eklenir, ${guncel} kaydın yedekteki daha yeni hâli alınır${ayni?`, ${ayni} kayıt cihazda zaten güncel`:''}.<br><br>
+        <b>Üzerine Yaz:</b> cihazdaki ${records.length} kayıt silinir, yedekteki ${recs.length} kayıt yüklenir.</div>
+      <div class="btn-row">
+        <button class="btn btn-danger" id="rs-over">Üzerine Yaz</button>
+        <button class="btn btn-primary" id="rs-merge">Birleştir</button>
+      </div>
+      <div class="btn-row"><button class="btn btn-secondary" id="rs-cancel">Vazgeç</button></div>`, false);
+    o.querySelector('#rs-cancel').onclick = ()=>closeOverlay(o);
+    o.querySelector('#rs-merge').onclick = ()=>confirmRestore(o, d, 'merge', `Yedekteki ${yeni} yeni kayıt eklenecek, ${guncel} kayıt güncellenecek. Cihazdaki hiçbir kayıt silinmez.`);
+    o.querySelector('#rs-over').onclick = ()=>confirmRestore(o, d, 'over', `Cihazdaki ${records.length} kaydın tamamı silinip yedekteki ${recs.length} kayıt yüklenecek. Bu işlem geri alınamaz. Emin değilseniz önce Vazgeç deyip ⋮ › Yedekle ile mevcut hâlin yedeğini alın.`);
+  }
+  function confirmRestore(parent, d, how, msg){
+    const c = buildOverlay(`<h2>${how==='over'?'Üzerine yazılsın mı?':'Birleştirilsin mi?'}</h2>
+      <p style="font-size:13px;">${escapeHtml(msg)}</p>
+      <div class="btn-row"><button class="btn btn-secondary" id="cr-no">Vazgeç</button>
+      <button class="btn ${how==='over'?'btn-danger':'btn-primary'}" id="cr-yes">${how==='over'?'Evet, Üzerine Yaz':'Evet, Birleştir'}</button></div>`, false);
+    c.querySelector('#cr-no').onclick = ()=>closeOverlay(c);
+    c.querySelector('#cr-yes').onclick = ()=>{ closeOverlay(c); closeOverlay(parent); applyRestore(d, how); };
+  }
+  function applyRestore(d, how){
+    const v = d.veriler;
+    const snapshot = allAppKeys(); // hata olursa geri dönmek için
+    try{
+      if(how==='over'){
+        Object.keys(snapshot).forEach(k=>localStorage.removeItem(k));
+        Object.keys(v).forEach(k=>localStorage.setItem(k, v[k]));
+        const ok = d._records.length;
+        localStorage.setItem(RECORDS_KEY, JSON.stringify({activeId: d._records.some(r=>r.id===d._activeId)?d._activeId:(d._records[0]||{}).id, records:d._records}));
+        if(!ok) localStorage.removeItem(RECORDS_KEY);
+      } else {
+        const merged = records.slice();
+        d._records.forEach(r=>{
+          const i = merged.findIndex(x=>x.id===r.id);
+          if(i<0) merged.push(r);
+          else if((r.savedAt||0) > (merged[i].savedAt||0)) merged[i] = r;
+        });
+        localStorage.setItem(RECORDS_KEY, JSON.stringify({activeId: state.lokalAdi ? state.id : (merged.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0]||{}).id, records:merged}));
+        // Cihazda olmayan ayarları yedekten tamamla (Ad Soyad, kurulum no, harita tercihi)
+        Object.keys(v).forEach(k=>{ if(k!==RECORDS_KEY && k!==STORAGE_KEY && localStorage.getItem(k)==null) localStorage.setItem(k, v[k]); });
+      }
+    }catch(e){
+      try{
+        Object.keys(allAppKeys()).forEach(k=>localStorage.removeItem(k));
+        Object.keys(snapshot).forEach(k=>localStorage.setItem(k, snapshot[k]));
+      }catch(e2){}
+      toast("Geri yükleme yapılamadı (depolama dolu olabilir). Cihazdaki kayıtlar değiştirilmedi.", 5000);
+      return;
+    }
+    restoring = true;
+    buildOverlay(`<h2>Geri yükleniyor…</h2><p class="hint">Uygulama yeniden açılıyor, lütfen bekleyin.</p>`, false);
+    requestPersist();
+    toast(how==='over' ? "Yedek yüklendi, uygulama yeniden açılıyor…" : "Kayıtlar birleştirildi, uygulama yeniden açılıyor…", 2500);
+    setTimeout(()=>location.reload(), 900);
   }
 
   function hardRefresh(){
@@ -1343,7 +1525,7 @@ ${docExt}
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href=url; a.download=filename;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(()=>URL.revokeObjectURL(url), 30000);
     toast("Dosya kaydedildi: "+filename);
   }
   function sendDialog(file, blob, filename, m, label){
