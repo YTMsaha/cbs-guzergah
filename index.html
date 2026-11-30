@@ -120,8 +120,10 @@
   const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.8.7";
+  const APP_VERSION = "1.8.9";
   const CHANGELOG = [
+    {v:"1.8.9", d:"2026-11-30", notes:["KMZ dosyası artık doğru dosya türüyle (Google Earth KMZ) kaydediliyor; Android'in dosyanın sonuna '.zip' ekleyip mail ile zip olarak gitmesi düzeltildi"]},
+    {v:"1.8.8", d:"2026-11-30", notes:["Mail ile Gönder penceresi iki adıma indirildi: 1) Dosyayı kaydet, 2) Mail taslağını aç (alıcı, konu ve metin hazır; dosya ataçla eklenir). 'Paylaş (dosya ekli)' kaldırıldı: Android tarayıcısı KMZ/JSON dosyalarının doğrudan paylaşımını engelliyor (NotAllowedError)"]},
     {v:"1.8.7", d:"2026-11-30", notes:["Başlıkta sürüm bilgisinin yanına '⟳ Yenile' düğmesi: önbelleği temizleyip uygulamayı en güncel sürümle yeniden açar (kayıtlarınız silinmez)","'Paylaş (dosya ekli)' her dokunuşta farklı bir yöntem dener (4 yöntem); hata türü ve açıklaması ekranda görünür"]},
     {v:"1.8.6", d:"2026-11-30", notes:["'Paylaş (dosya ekli)' düzeltildi: paylaşım düğmeye basıldığı anda başlatılır; olmazsa konu/metin ve dosya türü değiştirilerek otomatik yeniden denenir","Paylaşım yine olmazsa hata türü ekranda yazar (tanı için)"]},
     {v:"1.8.5", d:"2026-11-27", notes:["KMZ ve envanter JSON'u hazırlandığında 'Mail ile Gönder' penceresi açılır: alıcı (yuregirtmenvanter@turktelekom.com.tr), konu ve mail metni hazır gelir","Mail metninde hazırlayan, tarih, santral, SD, lokal, kayıt no, gönderim no ve iş büyüklüğü (direk, kutu, hat, metraj / envanter için kutu ve port sayıları) 'Alan: değer' biçiminde yer alır","'Paylaş (dosya ekli)' dosyayı mail uygulamasına ekli gönderir; 'Mail taslağını aç' alıcı ve metni hazır taslak açar (dosya elle eklenir); 'Dosyayı kaydet' cihaza indirir"]},
@@ -1351,32 +1353,12 @@ ${docExt}
       <h2>Mail ile Gönder</h2>
       <p class="hint">${escapeHtml(label)} hazır: <b>${escapeHtml(filename)}</b></p>
       <div class="field" style="font-size:12px;"><b>Alıcı:</b> ${escapeHtml(MAIL_TO)}<br><b>Konu:</b> ${escapeHtml(m.subject)}</div>
-      ${canShare?'<div class="btn-row"><button class="btn btn-primary" id="sd-share">Paylaş (dosya ekli)</button></div><p class="hint" style="margin:8px 0 14px;">Mail uygulamanızı seçin; konu ve metin hazır gelir. Alıcı adresi panoya kopyalanır, Kime alanına yapıştırın.</p>':''}
-      <div class="btn-row"><a class="btn btn-secondary" id="sd-mail" href="${link}" style="text-decoration:none;text-align:center;">Mail taslağını aç</a><button class="btn btn-secondary" id="sd-save">Dosyayı kaydet</button></div>
-      <p class="hint" style="margin:8px 0 14px;">Taslakta alıcı, konu ve metin hazırdır; önce dosyayı kaydedip taslağa ek olarak ekleyin.</p>
+      <div class="btn-row"><button class="btn btn-primary" id="sd-save">1. Dosyayı kaydet</button></div>
+      <p class="hint" style="margin:6px 0 12px;" id="sd-saved">Dosya telefonun İndirilenler klasörüne kaydedilir.</p>
+      <div class="btn-row"><a class="btn btn-primary" id="sd-mail" href="${link}" style="text-decoration:none;text-align:center;background:#2e7d32;">2. Mail taslağını aç</a></div>
+      <p class="hint" style="margin:6px 0 14px;">Taslakta alıcı, konu ve metin hazırdır. Taslakta ataç (📎) simgesine dokunup kaydettiğiniz dosyayı İndirilenler klasöründen ekleyin. Telefon tarayıcıları KMZ/JSON dosyasının doğrudan paylaşılmasına izin vermediği için dosya elle eklenir.</p>
       <div class="btn-row"><button class="btn btn-secondary" id="sd-close">Kapat</button></div>`, false);
-    const sh = o.querySelector('#sd-share');
-    let vi = 0;
-    const variants = [
-      ()=>({files:[file], title:m.subject, text:m.body}),
-      ()=>({files:[file]}),
-      ()=>({files:[new File([blob], filename, {type:'application/zip'})]}),
-      ()=>({files:[new File([blob], filename, {type:'application/octet-stream'})]})
-    ];
-    if(sh) sh.onclick = async ()=>{
-      // Her dokunuşta tek yöntem denenir (tarayıcı her paylaşımda kullanıcı dokunuşunu tüketir)
-      try{ if(navigator.clipboard) navigator.clipboard.writeText(MAIL_TO).catch(()=>{}); }catch(e){}
-      const n = vi % variants.length;
-      try{
-        await navigator.share(variants[n]());
-        toast("Paylaşım penceresi kapandı"); closeOverlay(o);
-      }catch(e){
-        if(e && e.name==='AbortError') return;
-        vi++;
-        toast("Paylaşılamadı ("+(e&&e.name?e.name:'hata')+(e&&e.message?': '+String(e.message).slice(0,70):'')+"). Yöntem "+(n+1)+"/"+variants.length+". Tekrar dokunun: başka yöntem denenir; olmazsa 'Dosyayı kaydet'", 6000);
-      }
-    };
-    o.querySelector('#sd-save').onclick = ()=>saveBlob(blob, filename);
+    o.querySelector('#sd-save').onclick = ()=>{ saveBlob(blob, filename); const h=o.querySelector('#sd-saved'); if(h){ h.textContent='✔ Kaydedildi: İndirilenler klasöründe '+filename; h.style.color='#2e7d32'; } };
     o.querySelector('#sd-close').onclick = ()=>closeOverlay(o);
   }
 
@@ -1387,7 +1369,7 @@ ${docExt}
     const kml = buildKML();
     const zip = new JSZip();
     zip.file("doc.kml", kml);
-    const blob = await zip.generateAsync({type:"blob"});
+    const blob = await zip.generateAsync({type:"blob", mimeType:"application/vnd.google-earth.kmz"});
     const now = new Date();
     const stamp = now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+"_"+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
     const safe = (s)=> (s||'').toString().trim().replace(/[^a-zA-Z0-9ığüşöçİĞÜŞÖÇ_-]/g,'_') || 'NA';
