@@ -88,6 +88,7 @@
   <div id="map"></div>
   <div id="toolbar">
     <button class="tbtn" data-mode="direk"><span class="ic">📍</span>Direk</button>
+    <button class="tbtn" data-mode="sd"><span class="ic">🗄️</span>S. Dolabı</button>
     <button class="tbtn" data-mode="bina"><span class="ic">🏢</span>Bina N.</button>
     <button class="tbtn" data-mode="cable"><span class="ic">〰️</span>Kablo</button>
     <button class="tbtn export" id="exportBtn"><span class="ic">📤</span>KMZ</button>
@@ -120,8 +121,9 @@
   const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.9.0";
+  const APP_VERSION = "1.9.1";
   const CHANGELOG = [
+    {v:"1.9.1", d:"2026-11-30", notes:["Yeni nokta türü 'Saha Dolabı' (🗄️ SD düğmesi): keşfin başladığı saha dolabı artık bina noktası yerine kendi ikonuyla işaretlenir; adı lokal bilgisindeki SD numarasıyla otomatik dolar. Kablolar saha dolabına bağlanabilir. KMZ'de ayrı 'Saha Dolabi' klasöründe, Tip=SahaDolabi olarak yer alır","Daha önce bina noktası olarak işaretlenmiş saha dolabı, noktanın Düzenle penceresindeki 'Tür' seçimiyle Saha Dolabı'na çevrilebilir (ve tersi)","Direk numarası tekrarı düzeltildi: numara artık 'direk sayısı + 1' yerine 'en büyük numara + 1' olarak veriliyor. Eskiden araya direk silinince sonraki direk var olan bir numarayı alıyordu (örn. iki tane Direk 12)","Elle girilen direk numarası başka bir direkte varsa uyarı çıkar ve boştaki numara önerilir","Mevcut kayıtlardaki tekrarlar için: KMZ üretilirken tekrar eden direk numarası varsa liste gösterilir, 'Düzelt ve KMZ Üret' ile tekrar edenlere boştaki yeni numaralar verilir (ilk yerleştirilen numarasını korur). Aynı işlem ⋮ menüsündeki 'Direk Numaralarını Kontrol Et' ile de yapılabilir"]},
     {v:"1.9.0", d:"2026-11-30", notes:["⋮ menüsüne 'Yedekle' eklendi: tüm kayıtlar (lokaller, noktalar, hatlar, kutu abone envanteri), Ad Soyad ve harita tercihi tarihli tek bir yedek dosyası (.json) olarak İndirilenler klasörüne kaydedilir","⋮ menüsüne 'Yedekten Geri Yükle' eklendi: yedek dosyası seçilir ve doğrulanır, içindeki kayıtlar gösterilir; 'Birleştir' (mevcut kayıtlar korunur, aynı kaydın yenisi alınır) veya 'Üzerine Yaz' (cihazdaki kayıtlar silinip yedektekiler yüklenir) seçilir, işlemden önce onay istenir","Kalıcı depolama izni isteniyor: tarayıcının yer açmak için uygulama verilerini kendiliğinden silmesi engellenir. Durumu ⋮ menüsünde görünür","Menüde son yedek tarihi gösteriliyor; 7 günden eski veya hiç yedek yoksa kırmızı uyarı çıkıyor. Not: Chrome'da 'çerezler ve site verileri' silinirse kalıcı depolama da kayıtları korumaz, bu yüzden düzenli yedek alın ve yedek dosyasını telefon dışına (mail, bilgisayar) da kopyalayın"]},
     {v:"1.8.9", d:"2026-11-30", notes:["KMZ dosyası artık doğru dosya türüyle (Google Earth KMZ) kaydediliyor; Android'in dosyanın sonuna '.zip' ekleyip mail ile zip olarak gitmesi düzeltildi"]},
     {v:"1.8.8", d:"2026-11-30", notes:["Mail ile Gönder penceresi iki adıma indirildi: 1) Dosyayı kaydet, 2) Mail taslağını aç (alıcı, konu ve metin hazır; dosya ataçla eklenir). 'Paylaş (dosya ekli)' kaldırıldı: Android tarayıcısı KMZ/JSON dosyalarının doğrudan paylaşımını engelliyor (NotAllowedError)"]},
@@ -375,6 +377,7 @@
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
     });
     if(mode === 'direk') toast("Haritada dokunarak direk yerleştirin");
+    if(mode === 'sd') toast("Haritada dokunarak saha dolabını (keşif başlangıcı) yerleştirin");
     if(mode === 'bina') toast("Haritada dokunarak bina noktası (blok işleme) yerleştirin");
     if(mode === 'cable') toast("Kabloyu bağlayacağınız ilk noktaya dokunun");
     clearHighlights();
@@ -389,19 +392,66 @@
 
   // ---------- Map click ----------
   function onMapClick(e){
-    if(mode === 'direk' || mode === 'bina'){
+    if(mode === 'direk' || mode === 'bina' || mode === 'sd'){
       placeNode(e.latlng, mode);
     }
     // cable modunda düğüme değil boş alana dokunulursa hiçbir şey yapma
   }
 
-  function nextDirekNo(){
-    const count = state.nodes.filter(n=>n.type==='direk').length;
-    return String(count + 1);
+  // v1.9.1: "direk sayısı + 1" yerine "en büyük numara + 1" (silme sonrası tekrar eden numarayı önler)
+  function direkKey(l){ return String(l||'').trim().toLocaleUpperCase('tr'); }
+  function nextDirekNo(extraUsed, exclude){
+    let max = 0;
+    const used = new Set(extraUsed||[]);
+    state.nodes.forEach(n=>{ if(n.type==='direk' && n!==exclude){ used.add(direkKey(n.label)); const m=/^\d+$/.exec(String(n.label||'').trim()); if(m) max=Math.max(max, +m[0]); } });
+    used.forEach(k=>{ if(/^\d+$/.test(k)) max=Math.max(max, +k); });
+    let v = max + 1;
+    while(used.has(String(v))) v++;
+    return String(v);
+  }
+  function direkDuplicates(){
+    const groups = {};
+    state.nodes.forEach(n=>{ if(n.type==='direk' && direkKey(n.label)){ (groups[direkKey(n.label)] = groups[direkKey(n.label)]||[]).push(n); } });
+    return Object.keys(groups).filter(k=>groups[k].length>1).map(k=>({label:groups[k][0].label, nodes:groups[k]}));
+  }
+  function fixDirekDuplicates(){
+    // İlk yerleştirilen numarasını korur, sonrakilere boştaki yeni numara verilir
+    const changes = [];
+    direkDuplicates().forEach(g=>{
+      g.nodes.slice(1).forEach(n=>{ const old=n.label; n.label = nextDirekNo(); changes.push({old, yeni:n.label}); });
+    });
+    if(changes.length){ save(); renderAll(); }
+    return changes;
+  }
+  function openDirekCheck(onDone, forKmz){
+    const d = direkDuplicates();
+    if(!d.length){ if(onDone) onDone(); else toast("Tekrar eden direk numarası yok"); return; }
+    const rows = d.map(g=>`<li><b>Direk ${escapeHtml(g.label)}</b> · ${g.nodes.length} kez</li>`).join('');
+    const extra = d.reduce((a,g)=>a+g.nodes.length-1,0);
+    const o = buildOverlay(`
+      <h2>Tekrar eden direk numarası</h2>
+      <p class="hint">Bu kayıtta aynı numarayı taşıyan direkler var. CBS tarafında direkler karışabilir.</p>
+      <ul style="margin:0 0 10px 18px;padding:0;font-size:13px;max-height:30vh;overflow:auto;">${rows}</ul>
+      <p style="font-size:13px;">'Düzelt' derseniz her numarada ilk yerleştirilen direk numarasını korur, diğer ${extra} direğe boştaki yeni numaralar verilir (en büyük numaradan sonra). Değişen numaralar listelenir.</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="dc-skip">${forKmz?'Düzeltmeden Üret':'Kapat'}</button>
+        <button class="btn btn-primary" id="dc-fix">${forKmz?'Düzelt ve KMZ Üret':'Düzelt'}</button>
+      </div>`, false);
+    o.querySelector('#dc-skip').onclick = ()=>{ closeOverlay(o); if(forKmz && onDone) onDone(); };
+    o.querySelector('#dc-fix').onclick = ()=>{
+      closeOverlay(o);
+      const ch = fixDirekDuplicates();
+      const list = ch.map(c=>`<li>Direk ${escapeHtml(c.old)} → <b>Direk ${escapeHtml(c.yeni)}</b></li>`).join('');
+      const r = buildOverlay(`<h2>Direk numaraları düzeltildi</h2>
+        <p class="hint">${ch.length} direğe yeni numara verildi. Sahadaki direk etiketleriyle karşılaştırmak için haritada kontrol edebilirsiniz.</p>
+        <ul style="margin:0 0 10px 18px;padding:0;font-size:13px;max-height:35vh;overflow:auto;">${list}</ul>
+        <div class="btn-row"><button class="btn btn-primary" id="dr-ok">${forKmz?'Devam (KMZ Üret)':'Tamam'}</button></div>`, false);
+      r.querySelector('#dr-ok').onclick = ()=>{ closeOverlay(r); if(onDone) onDone(); };
+    };
   }
 
   function placeNode(latlng, type){
-    const node = { id: uid(), type, lat: latlng.lat, lng: latlng.lng, label: type==='direk' ? nextDirekNo() : "", box:null };
+    const node = { id: uid(), type, lat: latlng.lat, lng: latlng.lng, label: type==='direk' ? nextDirekNo() : type==='sd' ? (state.sahaDolabiNo||"") : "", box:null };
     state.nodes.push(node);
     save();
     renderNode(node);
@@ -409,11 +459,17 @@
   }
 
   // ---------- Node form ----------
+  function nodeTypeName(t){ return t==='direk'?'Direk':t==='sd'?'Saha Dolabı':'Bina Noktası'; }
   function openNodeForm(node, isNew){
+    const canSwitch = node.type!=='direk';
     const overlay = buildOverlay(`
-      <h2>${node.type==='direk'?'Direk Bilgisi':'Bina Noktası Bilgisi'}</h2>
+      <h2>${nodeTypeName(node.type)} Bilgisi</h2>
+      ${canSwitch?`<div class="field"><label>Tür</label><div class="chip-row">
+        <button class="chip ${node.type==='sd'?'selected':''}" data-t="sd" type="button">🗄️ Saha Dolabı</button>
+        <button class="chip ${node.type==='bina'?'selected':''}" data-t="bina" type="button">🏢 Bina Noktası</button>
+      </div>${node.box?'<p class="hint" style="margin:6px 0 0;">Üzerinde kutu olan nokta saha dolabına çevrilemez.</p>':''}</div>`:''}
       <div class="field">
-        <label>${node.type==='direk'?'Sıra No':'İsim'} ${node.type==='direk'?'(otomatik verildi, dilerseniz değiştirin)':'(opsiyonel)'}</label>
+        <label>${node.type==='direk'?'Sıra No':'İsim'} ${node.type==='direk'?'(otomatik verildi, dilerseniz değiştirin; aynı numara iki direğe verilemez)':'(opsiyonel)'}</label>
         <input type="text" id="nf-label" value="${escapeHtml(node.label||'')}" placeholder="${node.type==='direk'?'Örn: 14':'Örn: Bina cephesi 2'}">
       </div>
       <div class="field">
@@ -427,12 +483,42 @@
     `);
     overlay.querySelector('#nf-cancel').onclick = ()=> closeOverlay(overlay);
     attachUppercase(overlay.querySelector('#nf-label'));
-    overlay.querySelector('#nf-save').onclick = ()=>{
+    let selType = node.type;
+    overlay.querySelectorAll('.chip[data-t]').forEach(ch=>{
+      ch.onclick = ()=>{
+        const t = ch.getAttribute('data-t');
+        if(t==='sd' && node.box){ toast("Üzerinde kutu olan nokta saha dolabı yapılamaz"); return; }
+        selType = t;
+        overlay.querySelectorAll('.chip[data-t]').forEach(c=>c.classList.toggle('selected', c===ch));
+        overlay.querySelector('h2').textContent = nodeTypeName(t)+' Bilgisi';
+        const li = overlay.querySelector('#nf-label');
+        if(t==='sd' && !li.value.trim() && state.sahaDolabiNo) li.value = state.sahaDolabiNo;
+      };
+    });
+    const doSave = ()=>{
+      node.type = selType;
       node.label = overlay.querySelector('#nf-label').value.trim();
       node.note = overlay.querySelector('#nf-note').value.trim();
-      save(); renderNode(node);
+      save(); renderNode(node); redrawEdgesForNode(node.id);
       closeOverlay(overlay);
       toast("Kaydedildi");
+    };
+    overlay.querySelector('#nf-save').onclick = ()=>{
+      const v = overlay.querySelector('#nf-label').value.trim();
+      if(node.type==='direk' && v){
+        const other = state.nodes.find(n=>n!==node && n.type==='direk' && direkKey(n.label)===direkKey(v));
+        if(other){
+          const sug = nextDirekNo(null, node);
+          const w = buildOverlay(`<h2>Direk ${escapeHtml(v)} zaten var</h2>
+            <p class="hint">Bu numara bu kayıtta başka bir direğe verilmiş. Aynı numara CBS tarafında direklerin karışmasına yol açar.</p>
+            <div class="btn-row"><button class="btn btn-secondary" id="dw-back">Numarayı Değiştir</button>
+            <button class="btn btn-primary" id="dw-sug">${escapeHtml(sug)} Numarasını Ver</button></div>`, false);
+          w.querySelector('#dw-back').onclick = ()=>{ closeOverlay(w); overlay.querySelector('#nf-label').focus(); };
+          w.querySelector('#dw-sug').onclick = ()=>{ closeOverlay(w); overlay.querySelector('#nf-label').value = sug; doSave(); };
+          return;
+        }
+      }
+      doSave();
     };
   }
 
@@ -446,14 +532,16 @@
     state.edges.forEach(renderEdge);
   }
 
-  function nodeColor(type){ return type==='direk' ? '#1f4e78' : '#7c4a1e'; }
+  function nodeColor(type){ return type==='direk' ? '#1f4e78' : type==='sd' ? '#00695c' : '#7c4a1e'; }
 
   function renderNode(node){
     if(markerIndex[node.id]) map.removeLayer(markerIndex[node.id]);
     const icon = L.divIcon({
       className:'',
-      html:`<div class="divicon-node" style="width:24px;height:24px;background:${nodeColor(node.type)}">${node.type==='direk'?'📍':'🏢'}</div>`,
-      iconSize:[24,24], iconAnchor:[12,12]
+      html: node.type==='sd'
+        ? `<div class="divicon-node" style="width:30px;height:30px;border-radius:6px;border:2px solid #fff;background:${nodeColor(node.type)};font-size:15px;">🗄️</div>`
+        : `<div class="divicon-node" style="width:24px;height:24px;background:${nodeColor(node.type)}">${node.type==='direk'?'📍':'🏢'}</div>`,
+      iconSize: node.type==='sd'?[30,30]:[24,24], iconAnchor: node.type==='sd'?[15,15]:[12,12]
     });
     const marker = L.marker([node.lat, node.lng], {icon, draggable:false}).addTo(layerNodes);
     marker.bindPopup(nodePopupHtml(node));
@@ -464,12 +552,12 @@
   }
 
   function nodePopupHtml(node){
-    const title = (node.type==='direk'?'Direk':'Bina Noktası') + (node.label? " — "+escapeHtml(node.label):"");
+    const title = nodeTypeName(node.type) + (node.label? " — "+escapeHtml(node.label):"");
     const noteLine = node.note ? `<br><span style="color:#555;">${escapeHtml(node.note)}</span>` : '';
     return `<b>${title}</b>${noteLine}
       <div class="popup-actions">
         <button class="pa-move" data-a="move">Taşı</button>
-        ${node.box? '' : '<button class="pa-box" data-a="box">Kutu Ekle</button>'}
+        ${node.box || node.type==='sd' ? '' : '<button class="pa-box" data-a="box">Kutu Ekle</button>'}
         <button class="pa-box" data-a="edit">Düzenle</button>
         <button class="pa-del" data-a="del">Sil</button>
       </div>`;
@@ -906,7 +994,7 @@
   }
 
   function labelOf(node){
-    return (node.type==='direk'?'Direk':'Bina N.') + (node.label? ' '+node.label : '');
+    return (node.type==='direk'?'Direk':node.type==='sd'?'Saha Dolabı':'Bina N.') + (node.label? ' '+node.label : '');
   }
 
   function openLayerPicker(applyLayer){
@@ -1156,6 +1244,7 @@
       <div class="btn-row"><button class="btn btn-secondary" id="sm-new">+ Yeni Lokal</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-env">Kutu Abone Envanteri</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-envjson">Envanteri JSON Aktar</button></div>
+      <div class="btn-row"><button class="btn btn-secondary" id="sm-direk">Direk Numaralarını Kontrol Et</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-rename">Lokal/Santral/SD Değiştir</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-backup">💾 Yedekle</button><button class="btn btn-secondary" id="sm-restore">📂 Yedekten Geri Yükle</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-user">Ad Soyad Değiştir</button></div>
@@ -1166,6 +1255,7 @@
     overlay.querySelector('#sm-new').onclick = ()=>{ closeOverlay(overlay); startNewRecord(); };
     overlay.querySelector('#sm-env').onclick = ()=>{ closeOverlay(overlay); openEnvanterList(); };
     overlay.querySelector('#sm-envjson').onclick = ()=>{ closeOverlay(overlay); exportEnvanterJSON(); };
+    overlay.querySelector('#sm-direk').onclick = ()=>{ closeOverlay(overlay); openDirekCheck(null, false); };
     overlay.querySelector('#sm-rename').onclick = ()=>{ closeOverlay(overlay); askLokalAdi(false); };
     overlay.querySelector('#sm-backup').onclick = ()=>{ closeOverlay(overlay); backupNow(); };
     overlay.querySelector('#sm-restore').onclick = ()=>{ closeOverlay(overlay); pickBackupFile(); };
@@ -1394,9 +1484,9 @@
     return 2*R*Math.asin(Math.sqrt(h));
   }
   function kmzOzet(){
-    const o={direk:0,bina:0,kutu:0,splitter:0,tampon:0,hat:0,kablo:0,bakir:0,fiber:0,uzunluk:0};
+    const o={direk:0,bina:0,sd:0,kutu:0,splitter:0,tampon:0,hat:0,kablo:0,bakir:0,fiber:0,uzunluk:0};
     state.nodes.forEach(n=>{
-      if(n.type==='direk') o.direk++; else o.bina++;
+      if(n.type==='direk') o.direk++; else if(n.type==='sd') o.sd++; else o.bina++;
       if(n.box){ if(n.box.cableType==='fiber') o.splitter++; else o.kutu++; if(n.box.parentBoxNodeId) o.tampon++; }
     });
     state.edges.forEach(e=>{
@@ -1412,16 +1502,16 @@
     return o;
   }
   function buildKML(){
-    const direkPMs = [], binaPMs = [], kutuPMs = [], hatPMs = [];
+    const direkPMs = [], binaPMs = [], sdPMs = [], kutuPMs = [], hatPMs = [];
     state.nodes.forEach(n=>{
       const name = labelOf(n);
       const ext = `<ExtendedData>
-        <Data name="Tip"><value>${n.type==='direk'?'Direk':'BinaNoktasi'}</value></Data>
+        <Data name="Tip"><value>${n.type==='direk'?'Direk':n.type==='sd'?'SahaDolabi':'BinaNoktasi'}</value></Data>
         <Data name="BlokIsleme"><value>${n.type==='bina'?'Evet':'Hayir'}</value></Data>
         <Data name="Aciklama"><value>${xmlEsc(n.note)}</value></Data>
       </ExtendedData>`;
       const pm = `<Placemark><name>${xmlEsc(name)}</name>${ext}<Point><coordinates>${n.lng},${n.lat},0</coordinates></Point></Placemark>`;
-      if(n.type==='direk') direkPMs.push(pm); else binaPMs.push(pm);
+      if(n.type==='direk') direkPMs.push(pm); else if(n.type==='sd') sdPMs.push(pm); else binaPMs.push(pm);
       if(n.box){
         const off = boxLatLng(n);
         const isFiber = n.box.cableType === 'fiber';
@@ -1466,6 +1556,7 @@
       <Data name="KmzUretimNo"><value>${xmlEsc(state.kmzCount||1)}</value></Data>
       <Data name="DirekSayisi"><value>${sayim.direk}</value></Data>
       <Data name="BinaNoktasiSayisi"><value>${sayim.bina}</value></Data>
+      <Data name="SahaDolabiNoktaSayisi"><value>${sayim.sd}</value></Data>
       <Data name="KutuSayisi"><value>${sayim.kutu}</value></Data>
       <Data name="SplitterSayisi"><value>${sayim.splitter}</value></Data>
       <Data name="TamponKutuSayisi"><value>${sayim.tampon}</value></Data>
@@ -1486,6 +1577,7 @@
 <name>${xmlEsc(state.lokalAdi||'CBS Guzergah')}</name>
 <description>Santral: ${xmlEsc(state.santralAdi)} / SD: ${xmlEsc(state.sahaDolabiNo)} — Hazirlayan: ${xmlEsc(getUser())} — v${xmlEsc(APP_VERSION)} — ${xmlEsc(tarih)}</description>
 ${docExt}
+<Folder><name>Saha Dolabi</name>${sdPMs.join('')}</Folder>
 <Folder><name>Direkler</name>${direkPMs.join('')}</Folder>
 <Folder><name>Bina Noktalari (Blok Isleme)</name>${binaPMs.join('')}</Folder>
 <Folder><name>Kutular ve Splitterlar</name>${kutuPMs.join('')}</Folder>
@@ -1511,6 +1603,7 @@ ${docExt}
       "Uygulama: CBS Güzergah v"+APP_VERSION,"",
       "Direk: "+sayim.direk,
       "Bina noktası: "+sayim.bina,
+      "Saha dolabı noktası: "+sayim.sd,
       "Kutu: "+sayim.kutu,
       "Splitter: "+sayim.splitter,
       "Hat: "+sayim.hat,
@@ -1544,9 +1637,12 @@ ${docExt}
     o.querySelector('#sd-close').onclick = ()=>closeOverlay(o);
   }
 
-  async function exportKMZ(){
+  function exportKMZ(){
     if(!state.nodes.length){ toast("Önce en az bir nokta ekleyin"); return; }
     if(!getUser()){ askUserName(false, exportKMZ); return; }
+    openDirekCheck(exportKMZNow, true);
+  }
+  async function exportKMZNow(){
     state.kmzAt = Date.now(); state.kmzCount = (state.kmzCount||0)+1; save();
     const kml = buildKML();
     const zip = new JSZip();
