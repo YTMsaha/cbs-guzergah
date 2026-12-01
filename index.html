@@ -73,6 +73,17 @@
   .divicon-node{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.4);}
   .divicon-node.draft{opacity:.55;border:2px dashed #fff;}
   .divicon-box{border-radius:4px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+  .guide-overlay{position:fixed;inset:0;background:#fff;z-index:2500;display:flex;flex-direction:column;}
+  .guide-head{background:var(--header);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));font-size:15px;}
+  .guide-head button{margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:14px;padding:6px 12px;font-size:13px;}
+  .guide-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px;font-size:14px;line-height:1.5;color:#222;max-width:640px;margin:0 auto;width:100%;box-sizing:border-box;position:relative;}
+  .guide-body h3{color:var(--header);font-size:16px;margin:22px 0 8px;padding-top:10px;border-top:1px solid #e5e5e5;}
+  .guide-body ol,.guide-body ul{padding-left:20px;margin:6px 0;} .guide-body li{margin-bottom:5px;}
+  .g-toc{background:#f3f6f9;border-radius:10px;padding:10px 12px;} .g-toc a{display:block;color:var(--header);text-decoration:none;padding:6px 0;border-bottom:1px solid #e3e9ef;font-size:14px;} .g-toc a:last-child{border-bottom:0;}
+  .g-svg{display:block;width:100%;max-width:300px;margin:12px auto;font-family:-apple-system,Segoe UI,Roboto,sans-serif;} .g-svg.g-small{max-width:280px;}
+  .g-tip{background:#fff8e6;border-left:4px solid var(--orange);padding:8px 10px;border-radius:6px;font-size:13px;}
+  .g-top{display:block;text-align:right;font-size:12px;color:#888;text-decoration:none;margin-top:6px;}
+  .g-faq dt{font-weight:700;margin-top:10px;} .g-faq dd{margin:2px 0 0 0;color:#444;}
 </style>
 </head>
 <body>
@@ -80,7 +91,7 @@
   <header>
     <div>
       <h1>CBS Güzergah Aracı</h1>
-      <div style="display:flex;align-items:center;gap:8px;"><span id="versionTag" style="font-size:10px;opacity:.75;">v-</span><button id="refreshBtn" style="font-size:10px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:2px 8px;cursor:pointer;">⟳ Yenile</button></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="versionTag" style="font-size:10px;opacity:.75;">v-</span><button id="refreshBtn" style="font-size:10px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:2px 8px;cursor:pointer;">⟳ Yenile</button><button id="guideBtn" style="font-size:10px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:2px 8px;cursor:pointer;">📖 Kılavuz</button></div>
     </div>
     <div class="lokal-badge" id="lokalBadge">Lokal seçilmedi</div>
     <button class="icon-btn" id="menuBtn" title="Oturum">⋮</button>
@@ -121,8 +132,9 @@
   const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.9.1";
+  const APP_VERSION = "1.9.2";
   const CHANGELOG = [
+    {v:"1.9.2", d:"2026-12-01", notes:["Uygulama içine görselli Kullanım Kılavuzu eklendi: başlıktaki '📖 Kılavuz' düğmesi veya ⋮ › Kullanım Kılavuzu ile açılır, internet olmadan da çalışır","Kılavuz konuları: ilk açılış, ekran tanıtımı, keşfe saha dolabından başlama, direk/bina noktası ekleme, kablo çekme, havai/yeraltı ve çizgi renkleri, kutu/splitter ve abone envanteri, düzenleme/taşıma/silme, direk numaraları, KMZ üretme ve mail ile gönderme, Kayıtlarım, yedekleme ve sık sorunlar"]},
     {v:"1.9.1", d:"2026-11-30", notes:["Yeni nokta türü 'Saha Dolabı' (🗄️ SD düğmesi): keşfin başladığı saha dolabı artık bina noktası yerine kendi ikonuyla işaretlenir; adı lokal bilgisindeki SD numarasıyla otomatik dolar. Kablolar saha dolabına bağlanabilir. KMZ'de ayrı 'Saha Dolabi' klasöründe, Tip=SahaDolabi olarak yer alır","Daha önce bina noktası olarak işaretlenmiş saha dolabı, noktanın Düzenle penceresindeki 'Tür' seçimiyle Saha Dolabı'na çevrilebilir (ve tersi)","Direk numarası tekrarı düzeltildi: numara artık 'direk sayısı + 1' yerine 'en büyük numara + 1' olarak veriliyor. Eskiden araya direk silinince sonraki direk var olan bir numarayı alıyordu (örn. iki tane Direk 12)","Elle girilen direk numarası başka bir direkte varsa uyarı çıkar ve boştaki numara önerilir","Mevcut kayıtlardaki tekrarlar için: KMZ üretilirken tekrar eden direk numarası varsa liste gösterilir, 'Düzelt ve KMZ Üret' ile tekrar edenlere boştaki yeni numaralar verilir (ilk yerleştirilen numarasını korur). Aynı işlem ⋮ menüsündeki 'Direk Numaralarını Kontrol Et' ile de yapılabilir"]},
     {v:"1.9.0", d:"2026-11-30", notes:["⋮ menüsüne 'Yedekle' eklendi: tüm kayıtlar (lokaller, noktalar, hatlar, kutu abone envanteri), Ad Soyad ve harita tercihi tarihli tek bir yedek dosyası (.json) olarak İndirilenler klasörüne kaydedilir","⋮ menüsüne 'Yedekten Geri Yükle' eklendi: yedek dosyası seçilir ve doğrulanır, içindeki kayıtlar gösterilir; 'Birleştir' (mevcut kayıtlar korunur, aynı kaydın yenisi alınır) veya 'Üzerine Yaz' (cihazdaki kayıtlar silinip yedektekiler yüklenir) seçilir, işlemden önce onay istenir","Kalıcı depolama izni isteniyor: tarayıcının yer açmak için uygulama verilerini kendiliğinden silmesi engellenir. Durumu ⋮ menüsünde görünür","Menüde son yedek tarihi gösteriliyor; 7 günden eski veya hiç yedek yoksa kırmızı uyarı çıkıyor. Not: Chrome'da 'çerezler ve site verileri' silinirse kalıcı depolama da kayıtları korumaz, bu yüzden düzenli yedek alın ve yedek dosyasını telefon dışına (mail, bilgisayar) da kopyalayın"]},
     {v:"1.8.9", d:"2026-11-30", notes:["KMZ dosyası artık doğru dosya türüyle (Google Earth KMZ) kaydediliyor; Android'in dosyanın sonuna '.zip' ekleyip mail ile zip olarak gitmesi düzeltildi"]},
@@ -1248,7 +1260,7 @@
       <div class="btn-row"><button class="btn btn-secondary" id="sm-rename">Lokal/Santral/SD Değiştir</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-backup">💾 Yedekle</button><button class="btn btn-secondary" id="sm-restore">📂 Yedekten Geri Yükle</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-user">Ad Soyad Değiştir</button></div>
-      <div class="btn-row"><button class="btn btn-secondary" id="sm-changelog">Sürüm Notları</button></div>
+      <div class="btn-row"><button class="btn btn-secondary" id="sm-guide">📖 Kullanım Kılavuzu</button><button class="btn btn-secondary" id="sm-changelog">Sürüm Notları</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-close">Kapat</button></div>
     `);
     overlay.querySelector('#sm-records').onclick = ()=>{ closeOverlay(overlay); openRecords(); };
@@ -1260,6 +1272,7 @@
     overlay.querySelector('#sm-backup').onclick = ()=>{ closeOverlay(overlay); backupNow(); };
     overlay.querySelector('#sm-restore').onclick = ()=>{ closeOverlay(overlay); pickBackupFile(); };
     overlay.querySelector('#sm-user').onclick = ()=>{ closeOverlay(overlay); askUserName(false); };
+    overlay.querySelector('#sm-guide').onclick = ()=>{ closeOverlay(overlay); openGuide(); };
     overlay.querySelector('#sm-changelog').onclick = ()=>{ closeOverlay(overlay); openChangelog(); };
     overlay.querySelector('#sm-close').onclick = ()=>closeOverlay(overlay);
   }
@@ -1449,6 +1462,7 @@
     })();
   }
   document.getElementById('refreshBtn').onclick = hardRefresh;
+  document.getElementById('guideBtn').onclick = ()=>openGuide();
 
   function registerSW(){
     if('serviceWorker' in navigator && location.protocol.startsWith('http')){
@@ -1827,6 +1841,182 @@ ${docExt}
       ].join("\r\n")
     };
     sendDialog(file, blob, filename, m, "Envanter dosyası");
+  }
+
+  // ---------- Kullanım Kılavuzu (v1.9.2, çevrimdışı, gömülü şemalar) ----------
+  const G = {
+    // Telefon ekranı şeması: başlık + harita + alt araç çubuğu. hl = vurgulanacak düğme(ler)
+    phone(inner, hl, opt){
+      opt = opt||{};
+      const btns = [['📍','Direk'],['🗄️','S. Dolabı'],['🏢','Bina N.'],['〰️','Kablo'],['📤','KMZ']];
+      const tb = btns.map((b,i)=>{
+        const x = 8+i*41, on = (hl||[]).includes(i), kmz = i===4;
+        return `<rect x="${x}" y="262" width="37" height="30" rx="5" fill="${kmz?'#2e7d32':on?'#1f4e78':'#fff'}" stroke="${on?'#e67e22':'#ccc'}" stroke-width="${on?2.5:1}"/>
+          <text x="${x+18.5}" y="276" font-size="10" text-anchor="middle">${b[0]}</text>
+          <text x="${x+18.5}" y="288" font-size="6.5" text-anchor="middle" fill="${kmz||on?'#fff':'#222'}">${b[1]}</text>`;
+      }).join('');
+      const hdrHl = opt.menu ? `<circle cx="203" cy="20" r="11" fill="none" stroke="#e67e22" stroke-width="2.5"/>` : '';
+      return `<svg viewBox="0 0 220 300" class="g-svg" role="img">
+        <rect x="1" y="1" width="218" height="298" rx="12" fill="#e8ede5" stroke="#888"/>
+        <rect x="1" y="1" width="218" height="38" rx="12" fill="#1f4e78"/><rect x="1" y="26" width="218" height="13" fill="#1f4e78"/>
+        <text x="10" y="18" font-size="9" fill="#fff" font-weight="700">CBS Güzergah Aracı</text>
+        <text x="10" y="31" font-size="6" fill="#cfe0f0">v${APP_VERSION}  ⟳ Yenile  📖 Kılavuz</text>
+        <rect x="104" y="12" width="88" height="15" rx="7" fill="#ffffff33"/><text x="148" y="22.5" font-size="6.5" fill="#fff" text-anchor="middle">📍 LOKAL · SANTRAL / SD</text>
+        <text x="203" y="24" font-size="13" fill="#fff" text-anchor="middle">⋮</text>${hdrHl}
+        <rect x="190" y="46" width="22" height="20" rx="4" fill="#fff" stroke="#ccc"/><text x="201" y="60" font-size="10" text-anchor="middle">🗺️</text>
+        <rect x="190" y="70" width="22" height="20" rx="4" fill="#fff" stroke="#ccc"/><text x="201" y="84" font-size="10" text-anchor="middle">📍</text>
+        ${inner||''}${tb}</svg>`;
+    },
+    sd(x,y,l){ return `<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="4" fill="#00695c" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y+4}" font-size="10" text-anchor="middle">🗄️</text>${l?`<text x="${x}" y="${y+20}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
+    direk(x,y,l){ return `<circle cx="${x}" cy="${y}" r="8" fill="#1f4e78"/><text x="${x}" y="${y+3}" font-size="7" text-anchor="middle">📍</text>${l?`<text x="${x}" y="${y+17}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
+    bina(x,y,l){ return `<circle cx="${x}" cy="${y}" r="8" fill="#7c4a1e"/><text x="${x}" y="${y+3}" font-size="7" text-anchor="middle">🏢</text>${l?`<text x="${x}" y="${y+17}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
+    kutu(x,y,c,f){ return `<rect x="${x-8}" y="${y-7}" width="${f?20:16}" height="14" rx="3" fill="${f?'#2e7d32':'#b45309'}"/><text x="${x+(f?2:0)}" y="${y+3}" font-size="6.5" fill="#fff" text-anchor="middle" font-weight="700">${c}</text>`; },
+    line(x1,y1,x2,y2,c,dash,w){ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c||'#b45309'}" stroke-width="${w||3}" ${dash?'stroke-dasharray="6 5"':''} stroke-linecap="round"/>`; },
+    tap(x,y,n){ return `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#e67e22" stroke-width="2" stroke-dasharray="3 2"/><text x="${x+9}" y="${y+16}" font-size="13">👆</text>${n?`<circle cx="${x-12}" cy="${y-12}" r="7" fill="#e67e22"/><text x="${x-12}" y="${y-9}" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">${n}</text>`:''}`; },
+    // Alt pencere (form) şeması
+    sheet(title, rows, btns){
+      let y = 70; const body = rows.map(r=>{
+        let s='';
+        if(r.label){ s += `<text x="16" y="${y}" font-size="7.5" fill="#444">${r.label}</text>`; y+=5; }
+        if(r.chips){ let x=16; s += r.chips.map(c=>{ const w=c[0].length*5.2+18; const out=`<rect x="${x}" y="${y}" width="${w}" height="16" rx="8" fill="${c[1]?'#1f4e78':'#fff'}" stroke="${c[2]?'#e67e22':c[1]?'#1f4e78':'#ccc'}" stroke-width="${c[2]?2.5:1}"/><text x="${x+w/2}" y="${y+11}" font-size="7.5" text-anchor="middle" fill="${c[1]?'#fff':'#333'}">${c[0]}</text>`; x+=w+6; return out; }).join(''); y+=26; }
+        if(r.input!==undefined){ s += `<rect x="16" y="${y}" width="188" height="18" rx="4" fill="#fff" stroke="${r.hl?'#e67e22':'#ccc'}" stroke-width="${r.hl?2:1}"/><text x="22" y="${y+12}" font-size="8" fill="#222">${r.input}</text>`; y+=28; }
+        if(r.text){ s += `<text x="16" y="${y}" font-size="7" fill="#777">${r.text}</text>`; y+=14; }
+        return s; }).join('');
+      const bw = 188/btns.length;
+      const bb = btns.map((b,i)=>`<rect x="${16+i*bw+(i?3:0)}" y="${y+4}" width="${bw-3}" height="20" rx="5" fill="${b[1]||'#eee'}" stroke="${b[2]?'#e67e22':'none'}" stroke-width="2.5"/><text x="${16+i*bw+bw/2}" y="${y+17}" font-size="8" text-anchor="middle" font-weight="700" fill="${b[1]?'#fff':'#333'}">${b[0]}</text>`).join('');
+      const h = y+40;
+      return `<svg viewBox="0 0 220 ${h}" class="g-svg" role="img"><rect x="1" y="1" width="218" height="${h-2}" rx="12" fill="#fff" stroke="#888"/>
+        <rect x="1" y="1" width="218" height="40" rx="12" fill="#e8ede5"/><rect x="1" y="30" width="218" height="20" fill="#0005"/><rect x="1" y="44" width="218" height="${h-46}" rx="10" fill="#fff"/>
+        <text x="16" y="60" font-size="10" font-weight="700" fill="#1f4e78">${title}</text>${body}${bb}</svg>`;
+    },
+    popup(title, btns){
+      const w = btns.reduce((a,b)=>a+b[0].length*4.6+14,0)+20;
+      let x=10; const bb = btns.map(b=>{ const bw=b[0].length*4.6+10; const o=`<rect x="${x}" y="26" width="${bw}" height="15" rx="3" fill="${b[1]}" stroke="${b[2]?'#e67e22':'none'}" stroke-width="2"/><text x="${x+bw/2}" y="36.5" font-size="7" fill="#fff" text-anchor="middle">${b[0]}</text>`; x+=bw+4; return o; }).join('');
+      return `<svg viewBox="0 0 ${Math.max(w,160)} 62" class="g-svg g-small" role="img"><rect x="1" y="1" width="${Math.max(w,160)-2}" height="48" rx="6" fill="#fff" stroke="#999"/><polygon points="30,49 38,58 46,49" fill="#fff" stroke="#999"/><rect x="31" y="47" width="14" height="3" fill="#fff"/>
+        <text x="10" y="17" font-size="8.5" font-weight="700">${title}</text>${bb}</svg>`;
+    }
+  };
+
+  function guideSections(){
+    const S = [];
+    S.push({id:'bas', t:'1. İlk açılış', h:`
+      <p>Uygulama ilk açıldığında iki bilgi sorar:</p>
+      <ol><li><b>Ad Soyad:</b> KMZ dosyasının içine "hazırlayan" olarak yazılır. Bir kez girilir; ⋮ › <i>Ad Soyad Değiştir</i> ile değiştirilebilir.</li>
+      <li><b>Lokal / İş Tanımı:</b> Lokal adı, Santral ve Saha Dolabı (SD) numarası. Yazmaya başlayınca liste önerir; listeden seçmeniz önerilir.</li></ol>
+      ${G.sheet('Lokal / İş Tanımı',[{label:'Lokal Adı',input:'A.B.C.D'},{label:'Santral',input:'KOZAN-4'},{label:'Saha Dolabı (SD)',input:'82 SD'}],[['Kaydet','#2e7d32']])}
+      <p class="g-tip">💡 Aynı Santral/SD/Lokal ile daha önce kayıt açtıysanız uygulama bunu söyler ve eski kaydı açıp devam etmeyi önerir.</p>`});
+    S.push({id:'ekran', t:'2. Ekranı tanıyalım', h:`
+      ${G.phone(G.direk(70,150)+G.direk(120,140)+G.line(70,150,120,140), [], {menu:true})}
+      <ul>
+        <li><b>Başlık:</b> sürüm, <b>⟳ Yenile</b> (uygulamayı en güncel sürümle yeniden açar, kayıtlar silinmez) ve <b>📖 Kılavuz</b>.</li>
+        <li><b>Lokal etiketi:</b> açık olan kaydın Lokal · Santral / SD bilgisi.</li>
+        <li><b>⋮ menüsü</b> (turuncu daire): Kayıtlarım, Yeni Lokal, Envanter, Yedekle, Direk numarası kontrolü, Sürüm notları ve bu kılavuz.</li>
+        <li><b>🗺️</b> harita katmanı (Uydu / Sokak), <b>📍</b> konumumu göster.</li>
+        <li><b>Alt çubuk:</b> Direk, Saha Dolabı, Bina Noktası, Kablo ve KMZ üretme düğmeleri. Bir düğmeye dokununca o mod açılır (lacivert olur). Tekrar dokununca kapanır.</li>
+      </ul>`});
+    S.push({id:'sd', t:'3. Keşfe saha dolabından başlayın', h:`
+      <p>Keşfin başladığı yer saha dolabıdır. Önce onu işaretleyin:</p>
+      <ol><li>Alt çubuktan <b>🗄️ S. Dolabı</b> düğmesine dokunun.</li><li>Haritada dolabın olduğu yere dokunun.</li><li>Açılan pencerede adı SD numarasıyla hazır gelir, <b>Kaydet</b> deyin.</li></ol>
+      ${G.phone(G.tap(80,190,2)+G.sd(80,190), [1])}
+      <p>Saha dolabı haritada <b>yeşil, köşeli</b> ve diğer noktalardan büyük görünür. Kablolar saha dolabına bağlanabilir; üzerine kutu eklenmez.</p>
+      <p class="g-tip">💡 Saha dolabını yanlışlıkla <b>Bina Noktası</b> olarak koyduysanız noktaya dokunun › <b>Düzenle</b> › <b>Tür: Saha Dolabı</b> seçip kaydedin.</p>`});
+    S.push({id:'direk', t:'4. Direk ve bina noktası ekleme', h:`
+      <ol><li><b>📍 Direk</b> düğmesine dokunun (mod açık kalır).</li><li>Haritada her direğin yerine sırayla dokunun. Her dokunuşta direk bilgisi penceresi açılır; numara <b>otomatik</b> verilir, <b>Kaydet</b> deyin.</li></ol>
+      ${G.phone(G.sd(50,200,'82 SD')+G.direk(95,170,'Direk 1')+G.direk(140,140,'Direk 2')+G.tap(165,105,'')+G.direk(165,105), [0])}
+      ${G.sheet('Direk Bilgisi',[{label:'Sıra No (otomatik verildi)',input:'3',hl:true},{label:'Açıklama (opsiyonel)',input:''}],[['Kapat'],['Kaydet','#2e7d32']])}
+      <p><b>🏢 Bina N.</b> (bina noktası / blok işleme) aynı şekilde eklenir; isim isteğe bağlıdır.</p>
+      <p class="g-tip">💡 Uydu görüntüsünde yeri tam seçemediyseniz sonra <b>Taşı</b> ile düzeltebilirsiniz (bkz. 8. bölüm).</p>`});
+    S.push({id:'kablo', t:'5. Kablo çekme', h:`
+      <ol><li><b>〰️ Kablo</b> düğmesine dokunun.</li><li>Kablonun başladığı noktaya dokunun (turuncu çerçeve olur) <b>①</b>.</li><li>Bittiği noktaya dokunun <b>②</b>.</li><li>Açılan pencerede <b>Bakır / Fiber</b> ve <b>kapasiteyi</b> seçip <b>Kaydet</b> deyin.</li></ol>
+      ${G.phone(G.line(60,200,110,160)+G.sd(60,200)+G.direk(110,160)+G.direk(160,120)+G.tap(110,160,1)+G.tap(160,120,2), [3])}
+      ${G.sheet('Kablo Bilgisi',[{text:'Saha Dolabı 82 SD → Direk 1 arası'},{label:'Kablo Tipi',chips:[['Bakır',1,1],['Fiber']]},{label:'Kapasite',input:"50'lik ▾"}],[['Vazgeç'],['Kaydet','#2e7d32']])}
+      <p><b>Aynı hatta ikinci kablo:</b> hattın çizgisine dokunun › <b>+ Kablo Ekle</b>. Hat kalınlaşır; açılan kutuda tüm kablolar listelenir.</p>
+      ${G.popup('Kablolar (Havai) · 1. 50\'lik — Bakır',[['+ Kablo Ekle','#2e7d32',1],['Düzenle','#1f4e78'],['Hattı Sil','#c0392b']])}
+      <p class="g-tip">💡 Kablo modunda noktalara dokunmak yalnızca seçim yapar, nokta penceresi açılmaz. Kablo işi bitince düğmeye tekrar dokunup modu kapatın.</p>`});
+    S.push({id:'havai', t:'6. Havai / Yeraltı ve çizgi renkleri', h:`
+      <p>Hat önce <b>Havai</b> olarak kaydedilir. Yeraltıysa hattın çizgisine dokunun › <b>Düzenle</b> › <b>Tesis Şekli: Yeraltı</b> › Kaydet.</p>
+      <svg viewBox="0 0 220 120" class="g-svg" role="img"><rect x="1" y="1" width="218" height="118" rx="10" fill="#e8ede5" stroke="#888"/>
+        ${G.line(20,25,90,25,'#b45309')}<text x="100" y="28" font-size="8">Bakır, havai (düz turuncu)</text>
+        ${G.line(20,48,90,48,'#b45309',1)}<text x="100" y="51" font-size="8">Bakır, yeraltı (kesikli)</text>
+        ${G.line(20,71,90,71,'#2e7d32')}<text x="100" y="74" font-size="8">Fiber (yeşil)</text>
+        ${G.line(20,94,90,94,'#6b7280',0,6)}<text x="100" y="97" font-size="8">Karışık / çok kablo (gri, kalın)</text></svg>
+      ${G.sheet('Hat Bilgisi',[{label:'Tesis Şekli',chips:[['Havai'],['Yeraltı',1,1]]}],[['Kapat'],['Kaydet','#2e7d32']])}`});
+    S.push({id:'kutu', t:'7. Kutu / Splitter ve abone envanteri', h:`
+      <ol><li>Kutunun bağlı olduğu direğe veya bina noktasına dokunun › <b>Kutu Ekle</b>.</li>
+      <li><b>Bakır</b> seçilirse kutu (10/20/30'luk), <b>Fiber</b> seçilirse splitter (1/8, 1/16) olur. Adını / kodunu yazın (örn. A.7).</li>
+      <li>Başka bir kutudan besleniyorsa <b>Tampon: Evet</b> deyip hangi kutudan beslendiğini seçin.</li></ol>
+      ${G.phone(G.direk(80,150,'Direk 4')+G.kutu(93,138,10)+G.direk(140,120,'Direk 5')+G.kutu(153,108,'1/8',1), [])}
+      <p>Kutu haritada direğin hemen yanında küçük bir kare olarak görünür: <b>turuncu</b> kutu, <b>yeşil</b> splitter. Üzerindeki sayı kapasitedir.</p>
+      <p><b>Abone envanteri:</b> kutuya dokunun › <b>Abone Envanteri</b>. Her port için durum (Boş / Dolu / Arızalı / Rezerve), hizmet numarası ve not girilir. Abone adı, telefon ve adres <b>girilmez</b>.</p>
+      ${G.popup('Kutu A.7 (10\'luk)',[['Taşı','#e67e22'],['Düzenle','#1f4e78'],['Abone Envanteri','#2e7d32',1],['Sil','#c0392b']])}
+      <p>Envanter KMZ'ye girmez; ayrı dosya olarak ⋮ › <b>Envanteri JSON Aktar</b> ile gönderilir (gönderme adımları 10. bölümdeki gibidir).</p>`});
+    S.push({id:'duzen', t:'8. Düzenleme, taşıma, silme', h:`
+      <p>Haritadaki bir noktaya dokununca küçük bir kutu açılır:</p>
+      ${G.popup('Direk — 7',[['Taşı','#e67e22',1],['Kutu Ekle','#1f4e78'],['Düzenle','#1f4e78'],['Sil','#c0392b']])}
+      <ul><li><b>Taşı:</b> noktayı parmağınızla sürükleyip doğru yere bırakın. Bağlı kablolar da onunla gelir.</li>
+      <li><b>Düzenle:</b> numara / isim, açıklama ve (bina ile saha dolabı için) tür değiştirilir.</li>
+      <li><b>Sil:</b> nokta, üzerindeki kutu ve bağlı kablolar silinir. Geri alınamaz.</li>
+      <li>Hat için: çizgiye dokunun › <b>Düzenle</b> (havai/yeraltı) veya <b>Hattı Sil</b>.</li>
+      <li>Lokal, Santral veya SD yanlış girildiyse: ⋮ › <b>Lokal/Santral/SD Değiştir</b>.</li></ul>`});
+    S.push({id:'numara', t:'9. Direk numaraları', h:`
+      <ul><li>Numara otomatik verilir: kayıttaki <b>en büyük numara + 1</b>. Araya direk silseniz de numara tekrar etmez.</li>
+      <li>Numarayı elle değiştirebilirsiniz. Girdiğiniz numara başka bir direkte varsa uygulama uyarır ve boştaki numarayı önerir.</li>
+      <li>Eski sürümlerde açılmış kayıtlarda aynı numaralı direkler olabilir. <b>KMZ</b>'ye basınca uygulama bunları listeler: <b>Düzelt ve KMZ Üret</b> derseniz ilk konulan direk numarasını korur, diğerlerine yeni numara verilir ve değişenler gösterilir. Aynı kontrol ⋮ › <b>Direk Numaralarını Kontrol Et</b> ile de yapılır.</li></ul>
+      ${G.sheet('Direk 12 zaten var',[{text:'Bu numara başka bir direğe verilmiş.'}],[['Numarayı Değiştir'],['16 Numarasını Ver','#2e7d32',1]])}`});
+    S.push({id:'kmz', t:'10. KMZ üretme ve mail ile gönderme', h:`
+      <ol><li>Alt çubuktaki yeşil <b>📤 KMZ</b> düğmesine dokunun.</li>
+      <li><b>1. Dosyayı kaydet:</b> KMZ telefonun <b>İndirilenler</b> klasörüne kaydedilir.</li>
+      <li><b>2. Mail taslağını aç:</b> alıcı, konu ve mail metni hazır gelir.</li>
+      <li>Mail uygulamasında <b>📎 ataç</b> simgesine dokunun, İndirilenler'den az önce kaydettiğiniz dosyayı seçin ve gönderin.</li></ol>
+      ${G.sheet('Mail ile Gönder',[{text:'KMZ hazır: SANTRAL-SD-LOKAL-tarih.kmz'},{text:'Alıcı: yuregirtmenvanter@turktelekom.com.tr'}],[['1. Dosyayı kaydet','#2e7d32',1]])}
+      ${G.sheet('',[{text:'Dosya İndirilenler klasörüne kaydedilir.'}],[['2. Mail taslağını aç','#2e7d32',1]])}
+      <p class="g-tip">💡 Telefon tarayıcısı KMZ dosyasının doğrudan paylaşılmasına izin vermediği için dosya maile elle eklenir. Dosya adında santral, SD, lokal ve tarih vardır; en yeni tarihliyi seçin.</p>
+      <p>KMZ'yi düzeltip tekrar gönderebilirsiniz; aynı kayıt olduğu kontrol panelinde anlaşılır, çift sayılmaz.</p>`});
+    S.push({id:'kayit', t:'11. Kayıtlarım (birden çok lokal)', h:`
+      <ul><li>Her lokal ayrı bir kayıttır. Yeni iş için ⋮ › <b>+ Yeni Lokal</b>; eski kayıt silinmez.</li>
+      <li>⋮ › <b>Kayıtlarım</b> listesinden eski bir kaydı <b>Aç</b>ıp kaldığınız yerden devam edebilirsiniz.</li>
+      <li>Her şey her dokunuşta telefona otomatik kaydedilir; ayrıca "kaydet" demeniz gerekmez.</li>
+      <li>60 günden eski kayıtlar için açılışta "KMZ'yi gönderdiniz mi?" diye sorulur: <b>Sil</b> veya <b>Sakla</b>.</li></ul>`});
+    S.push({id:'yedek', t:'12. Yedekle ve yedekten geri yükle', h:`
+      <p>Kayıtlar yalnızca bu telefonun tarayıcısında durur. Telefon değişirse ya da tarayıcı verileri silinirse kaybolur. Bu yüzden <b>haftada en az bir kez yedek alın</b>.</p>
+      <ol><li>⋮ › <b>💾 Yedekle</b>: tüm kayıtlar tek bir dosyaya (<i>cbs-guzergah-yedek_…json</i>) İndirilenler klasörüne kaydedilir.</li>
+      <li>Yedek dosyasını kendinize mail atın veya bilgisayara kopyalayın.</li>
+      <li>Geri almak için: ⋮ › <b>📂 Yedekten Geri Yükle</b> › dosyayı seçin.</li></ol>
+      ${G.sheet('Yedekten Geri Yükle',[{text:'Yedekte 3 kayıt var (cihazda 1 kayıt)'},{text:'Birleştir: cihazdakiler korunur, yenileri eklenir.'},{text:'Üzerine Yaz: cihazdakiler silinir, yedektekiler yüklenir.'}],[['Üzerine Yaz','#c0392b'],['Birleştir','#2e7d32',1]])}
+      <p>Emin değilseniz <b>Birleştir</b>'i seçin; telefondaki hiçbir kayıt silinmez. Menüde son yedek tarihi yazar; 7 günü geçince kırmızıya döner.</p>`});
+    S.push({id:'sss', t:'13. Sık sorunlar', h:`
+      <dl class="g-faq">
+      <dt>Uygulama eski sürümde kaldı / yenilik görünmüyor.</dt><dd>Başlıktaki <b>⟳ Yenile</b>'ye dokunun. Kayıtlarınız silinmez.</dd>
+      <dt>Kayıtlarım kayboldu.</dt><dd>Chrome'da "çerezler ve site verileri" silindiyse kayıtlar gider. Yedeğiniz varsa ⋮ › Yedekten Geri Yükle. Tarayıcıyı temizlerken yalnızca <b>önbelleği</b> silin.</dd>
+      <dt>Harita gri / yüklenmiyor.</dt><dd>İnternet bağlantısını kontrol edin veya 🗺️ ile başka katman seçin. İşaretledikleriniz kaybolmaz.</dd>
+      <dt>Konumum bulunmuyor.</dt><dd>Telefonun konumu açık olmalı ve tarayıcıya bu site için konum izni verilmeli. 📍'ye tekrar dokunun.</dd>
+      <dt>Maile dosya ekleyemiyorum.</dt><dd>Önce "1. Dosyayı kaydet"e basın; sonra mailde 📎 › İndirilenler klasöründen dosyayı seçin. Dosya .kmz (envanter için .json) uzantılı olmalı.</dd>
+      <dt>Yanlış yere nokta koydum.</dt><dd>Noktaya dokunun › <b>Taşı</b> veya <b>Sil</b>. Silince numara boşa düşer; yeni direk en büyük numaradan devam eder.</dd>
+      <dt>Kablo bağlanmıyor.</dt><dd>Önce 〰️ Kablo modunu açın, sonra iki noktaya sırayla dokunun. Boş alana dokunmak bir şey yapmaz.</dd>
+      </dl>`});
+    return S;
+  }
+
+  function openGuide(startId){
+    const secs = guideSections();
+    const o = document.createElement('div');
+    o.className = 'guide-overlay';
+    o.innerHTML = `<div class="guide-head"><b>📖 Kullanım Kılavuzu</b><span style="font-size:11px;opacity:.8;">v${APP_VERSION}</span><button id="g-close">✕ Kapat</button></div>
+      <div class="guide-body">
+        <div class="g-toc"><b>İçindekiler</b>${secs.map(s=>`<a href="#" data-g="${s.id}">${s.t}</a>`).join('')}</div>
+        ${secs.map(s=>`<section id="g-${s.id}"><h3>${s.t}</h3>${s.h}<a href="#" class="g-top" data-g="top">↑ İçindekiler</a></section>`).join('')}
+        <p style="text-align:center;color:#888;font-size:12px;margin:20px 0 40px;">CBS Güzergah Aracı v${APP_VERSION} · sorularınız için CBS ekibine ulaşın</p>
+      </div>`;
+    document.body.appendChild(o);
+    const body = o.querySelector('.guide-body');
+    o.querySelector('#g-close').onclick = ()=>o.remove();
+    o.querySelectorAll('a[data-g]').forEach(a=>a.onclick = (e)=>{
+      e.preventDefault();
+      const id = a.getAttribute('data-g');
+      if(id==='top') body.scrollTop = 0;
+      else { const el = o.querySelector('#g-'+id); if(el) body.scrollTop = el.offsetTop - 4; }
+    });
+    if(startId){ const el = o.querySelector('#g-'+startId); if(el) body.scrollTop = el.offsetTop - 4; }
   }
 
   // ---------- Modal helper ----------
