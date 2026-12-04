@@ -84,6 +84,10 @@
   .g-tip{background:#fff8e6;border-left:4px solid var(--orange);padding:8px 10px;border-radius:6px;font-size:13px;}
   .g-top{display:block;text-align:right;font-size:12px;color:#888;text-decoration:none;margin-top:6px;}
   .g-faq dt{font-weight:700;margin-top:10px;} .g-faq dd{margin:2px 0 0 0;color:#444;}
+  #toolbar{gap:6px;flex-wrap:nowrap;}
+  #toolbar .tbtn{flex:1 1 0;min-width:0;max-width:74px;padding:7px 2px;font-size:11px;}
+  .edge-lbl{background:rgba(255,255,255,.92);border:1px solid #888;border-radius:6px;padding:0 4px;font-size:10px;font-weight:700;color:#222;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;pointer-events:none;}
+  .lbl-off .edge-lbl{display:none;}
 </style>
 </head>
 <body>
@@ -100,6 +104,7 @@
   <div id="toolbar">
     <button class="tbtn" data-mode="direk"><span class="ic">📍</span>Direk</button>
     <button class="tbtn" data-mode="sd"><span class="ic">🗄️</span>S. Dolabı</button>
+    <button class="tbtn" data-mode="menhol"><span class="ic">⬛</span>Menhol</button>
     <button class="tbtn" data-mode="bina"><span class="ic">🏢</span>Bina N.</button>
     <button class="tbtn" data-mode="cable"><span class="ic">〰️</span>Kablo</button>
     <button class="tbtn export" id="exportBtn"><span class="ic">📤</span>KMZ</button>
@@ -128,12 +133,14 @@
   ];
   const CAP_KUTU_BAKIR = [10,20,30];
   const CAP_SPLITTER_FIBER = ["1/8","1/16"];
-  const CAP_HAT_BAKIR = [10,20,30,50,100,150];
-  const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik"};
+  const CAP_HAT_BAKIR = [10,20,30,50,100,150,200,300,400,600];
+  const BAKIR_CAP_LABELS = {10:"10'luk",20:"20'lik",30:"30'luk",50:"50'lik",100:"100'lük",150:"150'lik",200:"200'lük",300:"300'lük",400:"400'lük",600:"600'lük"};
   const CAP_HAT_FIBER = [{v:6,label:"6'lık"},{v:12,label:"12'lik"},{v:24,label:"24'lük"},{v:48,label:"48'lik"}];
 
-  const APP_VERSION = "1.9.2";
+  const APP_VERSION = "1.10.0";
   const CHANGELOG = [
+    {v:"1.10.0", d:"2026-12-03", notes:["Yeni nokta türü 'Menhol' (alt çubukta ⬛ Menhol): haritada KARE ikonla görünür (direkler yuvarlak). Numara otomatik verilir: M-1, M-2… (en büyük numara + 1; aynı numara iki menhole verilemez)","Menhol durumu: 'Görüldü' veya 'Tahmini' (kayıp, asfalt altında kalmış, bulunamadı). Tahmini menhol soluk ve kesik çerçeveli görünür. KMZ'de yalnızca görülen menholler kontrol birimine sayılır, tahminiler ayrı alanda bildirilir","Kablo penceresi yenilendi: her hat parçası (iki nokta arası) için Havai/Yeraltı ve KABLO LİSTESİ birlikte girilir; bir güzergahta birden çok kablo (örn. 200'lük + 50'lik) tek seferde eklenir. Bakır kapasitelerine 200/300/400/600'lük eklendi","Son girilen kablo listesi ve tesis şekli sonraki hat parçasına otomatik gelir; değiştirirseniz bundan sonrakilere yeni liste gelir","Kablo modunda hat kaydedilince bitiş noktası otomatik yeni başlangıç olur: güzergah boyunca sadece sıradaki noktaya dokunarak ilerlenir. Dallanmak (menholden/noktadan ikinci kol) veya başka yerden başlamak için seçili (turuncu çerçeveli) noktaya tekrar dokunup seçimi kaldırın, sonra yeni başlangıca dokunun","Direk penceresine 'Yeraltı çıkışı' işareti eklendi (kablo yeraltından bu direğe çıkıyorsa). Bu direkler mor halkalı görünür; ayrı nokta türü gerekmez","Haritada yakın zoomda her hattın ortasında kablo listesi küçük etiketle yazar (örn. '200+50', fiber '24F'). Çizgi kalınlığı artık sabit; kapasite renk/kalınlıkla gösterilmez","KMZ'ye yeni alanlar eklendi (menhol klasörü, durum, yeraltı çıkışı, kablo listesi, hat no); eski alanlar aynen duruyor, panel eski ve yeni KMZ'leri okumaya devam eder","Kullanım kılavuzu yeni özelliklere göre güncellendi"]},
+    {v:"1.9.3", d:"2026-12-03", notes:["Kablo/hat çizgilerine telefonda dokunmak kolaylaştı: her çizginin üzerine görünmez, geniş bir dokunma alanı eklendi; çizgiye ya da hemen yanına tek dokunuşla Kablolar kutusu (+ Kablo Ekle / Düzenle / Hattı Sil) açılır. Noktalar (direk, kutu vb.) çizginin üstünde kaldığı için onlara dokunmak etkilenmez"]},
     {v:"1.9.2", d:"2026-12-01", notes:["Uygulama içine görselli Kullanım Kılavuzu eklendi: başlıktaki '📖 Kılavuz' düğmesi veya ⋮ › Kullanım Kılavuzu ile açılır, internet olmadan da çalışır","Kılavuz konuları: ilk açılış, ekran tanıtımı, keşfe saha dolabından başlama, direk/bina noktası ekleme, kablo çekme, havai/yeraltı ve çizgi renkleri, kutu/splitter ve abone envanteri, düzenleme/taşıma/silme, direk numaraları, KMZ üretme ve mail ile gönderme, Kayıtlarım, yedekleme ve sık sorunlar"]},
     {v:"1.9.1", d:"2026-11-30", notes:["Yeni nokta türü 'Saha Dolabı' (🗄️ SD düğmesi): keşfin başladığı saha dolabı artık bina noktası yerine kendi ikonuyla işaretlenir; adı lokal bilgisindeki SD numarasıyla otomatik dolar. Kablolar saha dolabına bağlanabilir. KMZ'de ayrı 'Saha Dolabi' klasöründe, Tip=SahaDolabi olarak yer alır","Daha önce bina noktası olarak işaretlenmiş saha dolabı, noktanın Düzenle penceresindeki 'Tür' seçimiyle Saha Dolabı'na çevrilebilir (ve tersi)","Direk numarası tekrarı düzeltildi: numara artık 'direk sayısı + 1' yerine 'en büyük numara + 1' olarak veriliyor. Eskiden araya direk silinince sonraki direk var olan bir numarayı alıyordu (örn. iki tane Direk 12)","Elle girilen direk numarası başka bir direkte varsa uyarı çıkar ve boştaki numara önerilir","Mevcut kayıtlardaki tekrarlar için: KMZ üretilirken tekrar eden direk numarası varsa liste gösterilir, 'Düzelt ve KMZ Üret' ile tekrar edenlere boştaki yeni numaralar verilir (ilk yerleştirilen numarasını korur). Aynı işlem ⋮ menüsündeki 'Direk Numaralarını Kontrol Et' ile de yapılabilir"]},
     {v:"1.9.0", d:"2026-11-30", notes:["⋮ menüsüne 'Yedekle' eklendi: tüm kayıtlar (lokaller, noktalar, hatlar, kutu abone envanteri), Ad Soyad ve harita tercihi tarihli tek bir yedek dosyası (.json) olarak İndirilenler klasörüne kaydedilir","⋮ menüsüne 'Yedekten Geri Yükle' eklendi: yedek dosyası seçilir ve doğrulanır, içindeki kayıtlar gösterilir; 'Birleştir' (mevcut kayıtlar korunur, aynı kaydın yenisi alınır) veya 'Üzerine Yaz' (cihazdaki kayıtlar silinip yedektekiler yüklenir) seçilir, işlemden önce onay istenir","Kalıcı depolama izni isteniyor: tarayıcının yer açmak için uygulama verilerini kendiliğinden silmesi engellenir. Durumu ⋮ menüsünde görünür","Menüde son yedek tarihi gösteriliyor; 7 günden eski veya hiç yedek yoksa kırmızı uyarı çıkıyor. Not: Chrome'da 'çerezler ve site verileri' silinirse kalıcı depolama da kayıtları korumaz, bu yüzden düzenli yedek alın ve yedek dosyasını telefon dışına (mail, bilgisayar) da kopyalayın"]},
@@ -330,6 +337,8 @@
     map.addControl(new LocateControl());
 
     layerEdges = L.layerGroup().addTo(map);
+    const lblToggle = ()=>map.getContainer().classList.toggle('lbl-off', map.getZoom() < 18);
+    map.on('zoomend', lblToggle); lblToggle();
     layerNodes = L.layerGroup().addTo(map);
     layerBoxes = L.layerGroup().addTo(map);
 
@@ -389,6 +398,7 @@
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
     });
     if(mode === 'direk') toast("Haritada dokunarak direk yerleştirin");
+    if(mode === 'menhol') toast("Haritada dokunarak menhol yerleştirin (bulunamadıysa 'Tahmini' seçin)");
     if(mode === 'sd') toast("Haritada dokunarak saha dolabını (keşif başlangıcı) yerleştirin");
     if(mode === 'bina') toast("Haritada dokunarak bina noktası (blok işleme) yerleştirin");
     if(mode === 'cable') toast("Kabloyu bağlayacağınız ilk noktaya dokunun");
@@ -404,47 +414,55 @@
 
   // ---------- Map click ----------
   function onMapClick(e){
-    if(mode === 'direk' || mode === 'bina' || mode === 'sd'){
+    if(mode === 'direk' || mode === 'bina' || mode === 'sd' || mode === 'menhol'){
       placeNode(e.latlng, mode);
     }
     // cable modunda düğüme değil boş alana dokunulursa hiçbir şey yapma
   }
 
   // v1.9.1: "direk sayısı + 1" yerine "en büyük numara + 1" (silme sonrası tekrar eden numarayı önler)
+  // v1.10.0: aynı kural menholler (M-1, M-2…) için de geçerli
+  const NUMBERED = ['direk','menhol'];
   function direkKey(l){ return String(l||'').trim().toLocaleUpperCase('tr'); }
-  function nextDirekNo(extraUsed, exclude){
+  function nextNo(type, extraUsed, exclude){
     let max = 0;
     const used = new Set(extraUsed||[]);
-    state.nodes.forEach(n=>{ if(n.type==='direk' && n!==exclude){ used.add(direkKey(n.label)); const m=/^\d+$/.exec(String(n.label||'').trim()); if(m) max=Math.max(max, +m[0]); } });
+    state.nodes.forEach(n=>{ if(n.type===type && n!==exclude){ used.add(direkKey(n.label)); const m=/^\d+$/.exec(String(n.label||'').trim()); if(m) max=Math.max(max, +m[0]); } });
     used.forEach(k=>{ if(/^\d+$/.test(k)) max=Math.max(max, +k); });
     let v = max + 1;
     while(used.has(String(v))) v++;
     return String(v);
   }
+  function nextDirekNo(extraUsed, exclude){ return nextNo('direk', extraUsed, exclude); }
+  function noPrefix(type){ return type==='menhol' ? 'Menhol M-' : 'Direk '; }
   function direkDuplicates(){
-    const groups = {};
-    state.nodes.forEach(n=>{ if(n.type==='direk' && direkKey(n.label)){ (groups[direkKey(n.label)] = groups[direkKey(n.label)]||[]).push(n); } });
-    return Object.keys(groups).filter(k=>groups[k].length>1).map(k=>({label:groups[k][0].label, nodes:groups[k]}));
+    const out = [];
+    NUMBERED.forEach(type=>{
+      const groups = {};
+      state.nodes.forEach(n=>{ if(n.type===type && direkKey(n.label)){ (groups[direkKey(n.label)] = groups[direkKey(n.label)]||[]).push(n); } });
+      Object.keys(groups).filter(k=>groups[k].length>1).forEach(k=>out.push({type, label:groups[k][0].label, nodes:groups[k]}));
+    });
+    return out;
   }
   function fixDirekDuplicates(){
     // İlk yerleştirilen numarasını korur, sonrakilere boştaki yeni numara verilir
     const changes = [];
     direkDuplicates().forEach(g=>{
-      g.nodes.slice(1).forEach(n=>{ const old=n.label; n.label = nextDirekNo(); changes.push({old, yeni:n.label}); });
+      g.nodes.slice(1).forEach(n=>{ const old=n.label; n.label = nextNo(g.type); changes.push({type:g.type, old, yeni:n.label}); });
     });
     if(changes.length){ save(); renderAll(); }
     return changes;
   }
   function openDirekCheck(onDone, forKmz){
     const d = direkDuplicates();
-    if(!d.length){ if(onDone) onDone(); else toast("Tekrar eden direk numarası yok"); return; }
-    const rows = d.map(g=>`<li><b>Direk ${escapeHtml(g.label)}</b> · ${g.nodes.length} kez</li>`).join('');
+    if(!d.length){ if(onDone) onDone(); else toast("Tekrar eden direk / menhol numarası yok"); return; }
+    const rows = d.map(g=>`<li><b>${noPrefix(g.type)}${escapeHtml(g.label)}</b> · ${g.nodes.length} kez</li>`).join('');
     const extra = d.reduce((a,g)=>a+g.nodes.length-1,0);
     const o = buildOverlay(`
-      <h2>Tekrar eden direk numarası</h2>
-      <p class="hint">Bu kayıtta aynı numarayı taşıyan direkler var. CBS tarafında direkler karışabilir.</p>
+      <h2>Tekrar eden numara</h2>
+      <p class="hint">Bu kayıtta aynı numarayı taşıyan direk veya menholler var. CBS tarafında karışabilir.</p>
       <ul style="margin:0 0 10px 18px;padding:0;font-size:13px;max-height:30vh;overflow:auto;">${rows}</ul>
-      <p style="font-size:13px;">'Düzelt' derseniz her numarada ilk yerleştirilen direk numarasını korur, diğer ${extra} direğe boştaki yeni numaralar verilir (en büyük numaradan sonra). Değişen numaralar listelenir.</p>
+      <p style="font-size:13px;">'Düzelt' derseniz her numarada ilk yerleştirilen direk numarasını korur, diğer ${extra} noktaya boştaki yeni numaralar verilir (en büyük numaradan sonra). Değişen numaralar listelenir.</p>
       <div class="btn-row">
         <button class="btn btn-secondary" id="dc-skip">${forKmz?'Düzeltmeden Üret':'Kapat'}</button>
         <button class="btn btn-primary" id="dc-fix">${forKmz?'Düzelt ve KMZ Üret':'Düzelt'}</button>
@@ -453,9 +471,9 @@
     o.querySelector('#dc-fix').onclick = ()=>{
       closeOverlay(o);
       const ch = fixDirekDuplicates();
-      const list = ch.map(c=>`<li>Direk ${escapeHtml(c.old)} → <b>Direk ${escapeHtml(c.yeni)}</b></li>`).join('');
-      const r = buildOverlay(`<h2>Direk numaraları düzeltildi</h2>
-        <p class="hint">${ch.length} direğe yeni numara verildi. Sahadaki direk etiketleriyle karşılaştırmak için haritada kontrol edebilirsiniz.</p>
+      const list = ch.map(c=>`<li>${noPrefix(c.type)}${escapeHtml(c.old)} → <b>${noPrefix(c.type)}${escapeHtml(c.yeni)}</b></li>`).join('');
+      const r = buildOverlay(`<h2>Numaralar düzeltildi</h2>
+        <p class="hint">${ch.length} noktaya yeni numara verildi. Sahadaki direk etiketleriyle karşılaştırmak için haritada kontrol edebilirsiniz.</p>
         <ul style="margin:0 0 10px 18px;padding:0;font-size:13px;max-height:35vh;overflow:auto;">${list}</ul>
         <div class="btn-row"><button class="btn btn-primary" id="dr-ok">${forKmz?'Devam (KMZ Üret)':'Tamam'}</button></div>`, false);
       r.querySelector('#dr-ok').onclick = ()=>{ closeOverlay(r); if(onDone) onDone(); };
@@ -463,7 +481,7 @@
   }
 
   function placeNode(latlng, type){
-    const node = { id: uid(), type, lat: latlng.lat, lng: latlng.lng, label: type==='direk' ? nextDirekNo() : type==='sd' ? (state.sahaDolabiNo||"") : "", box:null };
+    const node = { id: uid(), type, lat: latlng.lat, lng: latlng.lng, durum: type==='menhol' ? 'goruldu' : undefined, label: type==='direk' ? nextDirekNo() : type==='menhol' ? nextNo('menhol') : type==='sd' ? (state.sahaDolabiNo||"") : "", box:null };
     state.nodes.push(node);
     save();
     renderNode(node);
@@ -471,9 +489,10 @@
   }
 
   // ---------- Node form ----------
-  function nodeTypeName(t){ return t==='direk'?'Direk':t==='sd'?'Saha Dolabı':'Bina Noktası'; }
+  function nodeTypeName(t){ return t==='direk'?'Direk':t==='sd'?'Saha Dolabı':t==='menhol'?'Menhol':'Bina Noktası'; }
   function openNodeForm(node, isNew){
-    const canSwitch = node.type!=='direk';
+    const canSwitch = node.type==='bina' || node.type==='sd';
+    const numbered = node.type==='direk' || node.type==='menhol';
     const overlay = buildOverlay(`
       <h2>${nodeTypeName(node.type)} Bilgisi</h2>
       ${canSwitch?`<div class="field"><label>Tür</label><div class="chip-row">
@@ -481,9 +500,14 @@
         <button class="chip ${node.type==='bina'?'selected':''}" data-t="bina" type="button">🏢 Bina Noktası</button>
       </div>${node.box?'<p class="hint" style="margin:6px 0 0;">Üzerinde kutu olan nokta saha dolabına çevrilemez.</p>':''}</div>`:''}
       <div class="field">
-        <label>${node.type==='direk'?'Sıra No':'İsim'} ${node.type==='direk'?'(otomatik verildi, dilerseniz değiştirin; aynı numara iki direğe verilemez)':'(opsiyonel)'}</label>
-        <input type="text" id="nf-label" value="${escapeHtml(node.label||'')}" placeholder="${node.type==='direk'?'Örn: 14':'Örn: Bina cephesi 2'}">
+        <label>${node.type==='direk'?'Sıra No':node.type==='menhol'?'Menhol No (M-)':'İsim'} ${numbered?'(otomatik verildi, dilerseniz değiştirin; aynı numara iki kez verilemez)':'(opsiyonel)'}</label>
+        <input type="text" id="nf-label" value="${escapeHtml(node.label||'')}" placeholder="${node.type==='direk'?'Örn: 14':node.type==='menhol'?'Örn: 3':'Örn: Bina cephesi 2'}">
       </div>
+      ${node.type==='menhol'?`<div class="field"><label>Durum</label><div class="chip-row" id="nf-durum">
+        <button class="chip ${node.durum!=='tahmini'?'selected':''}" data-v="goruldu" type="button">Görüldü</button>
+        <button class="chip ${node.durum==='tahmini'?'selected':''}" data-v="tahmini" type="button">Tahmini (kayıp / asfalt altı)</button>
+      </div><p class="hint" style="margin:6px 0 0;">Tahmini menhol kontrol birimine sayılmaz, ayrı bildirilir.</p></div>`:''}
+      ${node.type==='direk'?`<div class="field"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#222;"><input type="checkbox" id="nf-ycikis" ${node.yeraltiCikis?'checked':''} style="width:20px;height:20px;"> Yeraltı çıkışı (kablo yeraltından bu direğe çıkıyor)</label></div>`:''}
       <div class="field">
         <label>Açıklama (opsiyonel)</label>
         <textarea id="nf-note" rows="3" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:14px;font-family:inherit;" placeholder="Örn: Kapı önündeki direk, erişim zor">${escapeHtml(node.note||'')}</textarea>
@@ -496,6 +520,10 @@
     overlay.querySelector('#nf-cancel').onclick = ()=> closeOverlay(overlay);
     attachUppercase(overlay.querySelector('#nf-label'));
     let selType = node.type;
+    let selDurum = node.durum==='tahmini' ? 'tahmini' : 'goruldu';
+    overlay.querySelectorAll('#nf-durum .chip').forEach(ch=>{
+      ch.onclick = ()=>{ selDurum = ch.getAttribute('data-v'); overlay.querySelectorAll('#nf-durum .chip').forEach(c=>c.classList.toggle('selected', c===ch)); };
+    });
     overlay.querySelectorAll('.chip[data-t]').forEach(ch=>{
       ch.onclick = ()=>{
         const t = ch.getAttribute('data-t');
@@ -509,6 +537,8 @@
     });
     const doSave = ()=>{
       node.type = selType;
+      if(node.type==='menhol') node.durum = selDurum;
+      const yc = overlay.querySelector('#nf-ycikis'); if(yc) node.yeraltiCikis = yc.checked;
       node.label = overlay.querySelector('#nf-label').value.trim();
       node.note = overlay.querySelector('#nf-note').value.trim();
       save(); renderNode(node); redrawEdgesForNode(node.id);
@@ -517,12 +547,12 @@
     };
     overlay.querySelector('#nf-save').onclick = ()=>{
       const v = overlay.querySelector('#nf-label').value.trim();
-      if(node.type==='direk' && v){
-        const other = state.nodes.find(n=>n!==node && n.type==='direk' && direkKey(n.label)===direkKey(v));
+      if(numbered && v){
+        const other = state.nodes.find(n=>n!==node && n.type===node.type && direkKey(n.label)===direkKey(v));
         if(other){
-          const sug = nextDirekNo(null, node);
-          const w = buildOverlay(`<h2>Direk ${escapeHtml(v)} zaten var</h2>
-            <p class="hint">Bu numara bu kayıtta başka bir direğe verilmiş. Aynı numara CBS tarafında direklerin karışmasına yol açar.</p>
+          const sug = nextNo(node.type, null, node);
+          const w = buildOverlay(`<h2>${noPrefix(node.type)}${escapeHtml(v)} zaten var</h2>
+            <p class="hint">Bu numara bu kayıtta başka bir ${node.type==='menhol'?'menhole':'direğe'} verilmiş. Aynı numara CBS tarafında karışmaya yol açar.</p>
             <div class="btn-row"><button class="btn btn-secondary" id="dw-back">Numarayı Değiştir</button>
             <button class="btn btn-primary" id="dw-sug">${escapeHtml(sug)} Numarasını Ver</button></div>`, false);
           w.querySelector('#dw-back').onclick = ()=>{ closeOverlay(w); overlay.querySelector('#nf-label').focus(); };
@@ -544,32 +574,39 @@
     state.edges.forEach(renderEdge);
   }
 
-  function nodeColor(type){ return type==='direk' ? '#1f4e78' : type==='sd' ? '#00695c' : '#7c4a1e'; }
+  function nodeColor(type){ return type==='direk' ? '#1f4e78' : type==='sd' ? '#00695c' : type==='menhol' ? '#37474f' : '#7c4a1e'; }
 
   function renderNode(node){
     if(markerIndex[node.id]) map.removeLayer(markerIndex[node.id]);
     const icon = L.divIcon({
       className:'',
-      html: node.type==='sd'
+      html: node.type==='menhol'
+        ? (node.durum==='tahmini'
+            ? `<div class="divicon-node" style="width:20px;height:20px;border-radius:2px;border:2px dashed #37474f;background:rgba(255,255,255,.55);color:#37474f;opacity:.75;font-size:10px;">M</div>`
+            : `<div class="divicon-node" style="width:20px;height:20px;border-radius:2px;border:2px solid #fff;background:#37474f;font-size:10px;">M</div>`)
+        : node.type==='sd'
         ? `<div class="divicon-node" style="width:30px;height:30px;border-radius:6px;border:2px solid #fff;background:${nodeColor(node.type)};font-size:15px;">🗄️</div>`
-        : `<div class="divicon-node" style="width:24px;height:24px;background:${nodeColor(node.type)}">${node.type==='direk'?'📍':'🏢'}</div>`,
-      iconSize: node.type==='sd'?[30,30]:[24,24], iconAnchor: node.type==='sd'?[15,15]:[12,12]
+        : `<div class="divicon-node" style="width:24px;height:24px;background:${nodeColor(node.type)};${node.type==='direk'&&node.yeraltiCikis?'box-shadow:0 0 0 3px #8e24aa;':''}">${node.type==='direk'?'📍':'🏢'}</div>`,
+      iconSize: node.type==='sd'?[30,30]:node.type==='menhol'?[24,24]:[24,24], iconAnchor: node.type==='sd'?[15,15]:[12,12]
     });
     const marker = L.marker([node.lat, node.lng], {icon, draggable:false}).addTo(layerNodes);
     marker.bindPopup(nodePopupHtml(node));
     marker.on('popupopen', ()=>bindNodePopupActions(node, marker));
-    marker.on('click', ()=> onNodeClicked(node, marker));
+    // Kablo modunda popup hiç açılmasın (açılıp kapanırken haritayı kaydırıyordu); diğer modlarda normal açılır
+    marker.off('click', marker._openPopup, marker);
+    marker.on('click', ()=>{ if(mode === 'cable') onNodeClicked(node, marker); else marker.openPopup(); });
     markerIndex[node.id] = marker;
     if(node.box) renderBox(node);
   }
 
   function nodePopupHtml(node){
-    const title = nodeTypeName(node.type) + (node.label? " — "+escapeHtml(node.label):"");
+    const title = (node.type==='menhol' ? 'Menhol' + (node.label?' M-'+escapeHtml(node.label):'') + (node.durum==='tahmini'?' (tahmini)':' (görüldü)')
+      : nodeTypeName(node.type) + (node.label? " — "+escapeHtml(node.label):"")) + (node.type==='direk'&&node.yeraltiCikis?' · yeraltı çıkışı':'');
     const noteLine = node.note ? `<br><span style="color:#555;">${escapeHtml(node.note)}</span>` : '';
     return `<b>${title}</b>${noteLine}
       <div class="popup-actions">
         <button class="pa-move" data-a="move">Taşı</button>
-        ${node.box || node.type==='sd' ? '' : '<button class="pa-box" data-a="box">Kutu Ekle</button>'}
+        ${node.box || node.type==='sd' || node.type==='menhol' ? '' : '<button class="pa-box" data-a="box">Kutu Ekle</button>'}
         <button class="pa-box" data-a="edit">Düzenle</button>
         <button class="pa-del" data-a="del">Sil</button>
       </div>`;
@@ -618,7 +655,7 @@
   function deleteNode(nodeId){
     state.edges = state.edges.filter(e=>{
       const hit = e.fromId===nodeId || e.toId===nodeId;
-      if(hit && edgeLineIndex[e.id]) map.removeLayer(edgeLineIndex[e.id]);
+      if(hit && edgeLineIndex[e.id]) layerEdges.removeLayer(edgeLineIndex[e.id]);
       return !hit;
     });
     state.nodes = state.nodes.filter(n=>n.id!==nodeId);
@@ -631,16 +668,24 @@
 
   function onNodeClicked(node, marker){
     if(mode === 'cable'){
-      marker.closePopup();
       if(!cableFirstNode){
         cableFirstNode = node;
         const el = marker.getElement(); if(el) el.style.outline = "3px solid #e67e22";
         toast("Şimdi bağlanacak ikinci noktaya dokunun");
-      } else if(cableFirstNode.id !== node.id){
+      } else if(cableFirstNode.id === node.id){
+        cableFirstNode = null; clearHighlights();
+        toast("Seçim kaldırıldı. Yeni başlangıç noktasına dokunun");
+      } else {
         const first = cableFirstNode;
         cableFirstNode = null;
         clearHighlights();
-        openCableForm(first, node);
+        openEdgeForm(first, node, findEdge(first.id, node.id), false, function(){
+          // Zincirleme: bitiş noktası yeni başlangıç olur
+          if(mode !== 'cable') return;
+          cableFirstNode = node;
+          const mk = markerIndex[node.id]; const el = mk && mk.getElement(); if(el) el.style.outline = "3px solid #e67e22";
+          toast("Sıradaki noktaya dokunun. Dallanmak için turuncu noktaya tekrar dokunup yeni başlangıcı seçin", 3500);
+        });
       }
     }
   }
@@ -848,49 +893,75 @@
     return CAP_HAT_BAKIR.map(c=>`<option value="${c}">${bakirCapLabel(c)}</option>`).join('') + '<option value="custom">Diğer</option>';
   }
 
-  function openCableForm(nodeA, nodeB){
+  function cableSummary(cables){
+    return (cables||[]).map(c=>String(c.capacity)+(c.cableType==='fiber'?'F':'')).join('+');
+  }
+  // v1.10.0: hat parçası formu — tesis şekli + kablo listesi birlikte; son liste sonraki parçaya kopyalanır
+  function openEdgeForm(nodeA, nodeB, edge, addRow, onSaved){
+    const isNew = !edge;
+    const fromLast = isNew && Array.isArray(state.lastCables) && state.lastCables.length;
+    let list = edge ? edge.cables.map(c=>({capacity:c.capacity, cableType:c.cableType||'bakir'}))
+                    : fromLast ? state.lastCables.map(c=>({capacity:c.capacity, cableType:c.cableType})) : [{capacity:CAP_HAT_BAKIR[0], cableType:'bakir'}];
+    if(addRow){ const l=list[list.length-1]||{cableType:'bakir'}; list.push({capacity:l.cableType==='fiber'?CAP_HAT_FIBER[0].v:CAP_HAT_BAKIR[0], cableType:l.cableType}); }
+    let install = edge ? (edge.installType==='yeralti'?'yeralti':'havai') : (state.lastInstall==='yeralti'?'yeralti':'havai');
     const overlay = buildOverlay(`
-      <h2>Kablo Bilgisi</h2>
-      <p class="hint">${labelOf(nodeA)} → ${labelOf(nodeB)} arası</p>
+      <h2>${isNew?'Kablo / Hat Bilgisi':'Hat Bilgisi'}</h2>
+      <p class="hint">${escapeHtml(labelOf(nodeA))} → ${escapeHtml(labelOf(nodeB))} arası${fromLast?'<br><b style="color:#b45309;">Liste bir önceki hattan kopyalandı</b>, farklıysa değiştirin.':''}</p>
       <div class="field">
-        <label>Kablo Tipi</label>
-        <div class="chip-row" id="cf-type">
-          <button type="button" class="chip selected" data-v="bakir">Bakır</button>
-          <button type="button" class="chip" data-v="fiber">Fiber</button>
+        <label>Tesis Şekli</label>
+        <div class="chip-row" id="ef-install">
+          <button type="button" class="chip" data-v="havai">Havai</button>
+          <button type="button" class="chip" data-v="yeralti">Yeraltı</button>
         </div>
       </div>
-      <div class="field">
-        <label>Kapasite</label>
-        <select id="cf-cap">${CAP_HAT_BAKIR.map(c=>`<option value="${c}">${bakirCapLabel(c)}</option>`).join('')}<option value="custom">Diğer</option></select>
-      </div>
-      <div class="field" id="cf-cap-custom-wrap" style="display:none">
-        <label>Kapasite (serbest giriş)</label>
-        <input type="number" id="cf-cap-custom">
-      </div>
+      <div class="field"><label>Bu hattaki kablolar</label><div id="ef-list"></div>
+        <button type="button" class="btn btn-secondary" id="ef-add" style="width:100%;margin-top:6px;padding:9px;">+ Kablo ekle (aynı güzergahta)</button></div>
       <div class="btn-row">
-        <button class="btn btn-secondary" id="cf-cancel">Vazgeç</button>
-        <button class="btn btn-primary" id="cf-save">Kaydet</button>
-      </div>
-    `);
-    let selType = 'bakir';
-    overlay.querySelectorAll('#cf-type .chip').forEach(chip=>{
-      chip.onclick = ()=>{
-        overlay.querySelectorAll('#cf-type .chip').forEach(c=>c.classList.remove('selected'));
-        chip.classList.add('selected'); selType = chip.getAttribute('data-v');
-        overlay.querySelector('#cf-cap').innerHTML = hatCapOptionsHtml(selType);
-        overlay.querySelector('#cf-cap-custom-wrap').style.display = 'none';
-      };
-    });
-    overlay.querySelector('#cf-cap').addEventListener('change', function(){
-      overlay.querySelector('#cf-cap-custom-wrap').style.display = this.value==='custom' ? 'block' : 'none';
-    });
-    overlay.querySelector('#cf-cancel').onclick = ()=>closeOverlay(overlay);
-    overlay.querySelector('#cf-save').onclick = ()=>{
-      const capSel = overlay.querySelector('#cf-cap').value;
-      const cap = capSel==='custom' ? Number(overlay.querySelector('#cf-cap-custom').value||0) : Number(capSel);
-      addCable(nodeA, nodeB, cap, selType);
+        <button class="btn btn-secondary" id="ef-cancel">${isNew?'Vazgeç':'Kapat'}</button>
+        <button class="btn btn-primary" id="ef-save">Kaydet</button>
+      </div>`);
+    const setInstall = v=>{ install=v; overlay.querySelectorAll('#ef-install .chip').forEach(c=>c.classList.toggle('selected', c.getAttribute('data-v')===v)); };
+    overlay.querySelectorAll('#ef-install .chip').forEach(c=>c.onclick = ()=>setInstall(c.getAttribute('data-v')));
+    setInstall(install);
+    const box = overlay.querySelector('#ef-list');
+    function readRows(){
+      box.querySelectorAll('.ef-row').forEach((row,i)=>{
+        const t = row.querySelector('.ef-t').value, sel = row.querySelector('.ef-c').value;
+        list[i] = {cableType:t, capacity: sel==='custom' ? Number(row.querySelector('.ef-cc').value||0) : Number(sel)};
+      });
+    }
+    function draw(){
+      box.innerHTML = list.map((c,i)=>{
+        const opts = c.cableType==='fiber' ? CAP_HAT_FIBER.map(x=>[x.v,x.label]) : CAP_HAT_BAKIR.map(x=>[x,bakirCapLabel(x)]);
+        const known = opts.some(o=>String(o[0])===String(c.capacity));
+        return `<div class="ef-row" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12px;color:#777;width:14px;">${i+1}.</span>
+          <select class="ef-t" style="flex:1;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:14px;background:#fff;"><option value="bakir" ${c.cableType!=='fiber'?'selected':''}>Bakır</option><option value="fiber" ${c.cableType==='fiber'?'selected':''}>Fiber</option></select>
+          <select class="ef-c" style="flex:1.2;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:14px;background:#fff;">${opts.map(o=>`<option value="${o[0]}" ${String(o[0])===String(c.capacity)?'selected':''}>${o[1]}</option>`).join('')}<option value="custom" ${!known?'selected':''}>Diğer</option></select>
+          <input type="number" class="ef-cc" value="${!known?escapeHtml(c.capacity):''}" placeholder="adet" style="width:64px;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:14px;display:${!known?'block':'none'};">
+          <button type="button" class="ef-del" style="border:0;background:#fdecea;color:#c0392b;border-radius:8px;padding:8px 10px;font-size:14px;" title="Kaldır">✕</button>
+        </div>`;
+      }).join('') || '<p class="hint" style="margin:0;">Kablo yok. "+ Kablo ekle" ile ekleyin.</p>';
+      box.querySelectorAll('.ef-row').forEach((row,i)=>{
+        row.querySelector('.ef-t').onchange = function(){ readRows(); list[i].capacity = this.value==='fiber'?CAP_HAT_FIBER[0].v:CAP_HAT_BAKIR[0]; draw(); };
+        row.querySelector('.ef-c').onchange = function(){ row.querySelector('.ef-cc').style.display = this.value==='custom'?'block':'none'; };
+        row.querySelector('.ef-del').onclick = ()=>{ readRows(); list.splice(i,1); draw(); };
+      });
+    }
+    draw();
+    overlay.querySelector('#ef-add').onclick = ()=>{ readRows(); const l=list[list.length-1]||{cableType:'bakir'}; list.push({cableType:l.cableType, capacity:l.cableType==='fiber'?CAP_HAT_FIBER[0].v:CAP_HAT_BAKIR[0]}); draw(); };
+    overlay.querySelector('#ef-cancel').onclick = ()=>closeOverlay(overlay);
+    overlay.querySelector('#ef-save').onclick = ()=>{
+      readRows();
+      const clean = list.filter(c=>c.capacity>0);
+      if(!clean.length){ toast("En az bir kablo girin (kapasite boş olamaz)"); return; }
+      if(!edge){ edge = { id: uid(), fromId: nodeA.id, toId: nodeB.id, cables: [], installType: 'havai' }; state.edges.push(edge); }
+      edge.cables = clean; edge.installType = install;
+      state.lastCables = clean.map(c=>({capacity:c.capacity, cableType:c.cableType})); state.lastInstall = install;
+      save(); renderEdge(edge);
       closeOverlay(overlay);
-      toast("Kablo eklendi");
+      toast(isNew ? "Hat kaydedildi: "+cableSummary(clean) : "Kaydedildi");
+      if(onSaved) onSaved(edge);
     };
   }
 
@@ -898,32 +969,35 @@
     return state.edges.find(e => (e.fromId===idA && e.toId===idB) || (e.fromId===idB && e.toId===idA));
   }
 
-  function addCable(nodeA, nodeB, capacity, cableType){
-    let edge = findEdge(nodeA.id, nodeB.id);
-    if(!edge){
-      edge = { id: uid(), fromId: nodeA.id, toId: nodeB.id, cables: [], installType: 'havai' };
-      state.edges.push(edge);
-    }
-    edge.cables.push({capacity, cableType});
-    save();
-    renderEdge(edge);
-  }
-
   function renderEdge(edge){
-    if(edgeLineIndex[edge.id]) map.removeLayer(edgeLineIndex[edge.id]);
+    if(edgeLineIndex[edge.id]) layerEdges.removeLayer(edgeLineIndex[edge.id]);
     const a = state.nodes.find(n=>n.id===edge.fromId);
     const b = state.nodes.find(n=>n.id===edge.toId);
     if(!a || !b) return;
     const hasFiber = edge.cables.some(c=>c.cableType==='fiber');
     const hasBakir = edge.cables.some(c=>c.cableType==='bakir');
     const color = hasFiber && hasBakir ? '#6b7280' : (hasFiber ? '#2e7d32' : '#b45309');
-    const weight = 2 + Math.min(edge.cables.length, 4);
+    const weight = 4; // v1.10.0: kalınlık sabit (kapasite kalınlıkla gösterilmez)
     const isUnderground = edge.installType === 'yeralti';
     const lineOpts = {color, weight, opacity:.85};
     if(isUnderground) lineOpts.dashArray = '8, 8';
-    const line = L.polyline([[a.lat,a.lng],[b.lat,b.lng]], lineOpts).addTo(layerEdges);
+    // v1.9.3: görünür çizgi + üstünde görünmez geniş dokunma alanı (telefonda tek dokunuşla açılsın)
+    const ll = [[a.lat,a.lng],[b.lat,b.lng]];
+    const visible = L.polyline(ll, Object.assign({interactive:false}, lineOpts));
+    const hit = L.polyline(ll, {color:'#000', weight:26, opacity:0.001, lineCap:'round'});
+    const mid = [(a.lat+b.lat)/2, (a.lng+b.lng)/2];
+    const lbl = L.marker(mid, {interactive:false, keyboard:false, icon:L.divIcon({className:'', iconSize:[0,0], html:`<span class="edge-lbl">${escapeHtml(cableSummary(edge.cables))}</span>`})});
+    const line = L.featureGroup([visible, hit, lbl]).addTo(layerEdges);
     line.bindPopup(edgePopupHtml(edge));
+    line.off('click', line._openPopup, line); // açılışı aşağıda biz yönetiyoruz
     line.on('popupopen', ()=>bindEdgePopupActions(edge, line));
+    line.on('click', function(e){
+      L.DomEvent.stop(e);
+      // Nokta koyma modundayken hattın üstüne/yanına dokunmak nokta koyar (direkler hat üzerinde olur)
+      if(mode === 'direk' || mode === 'bina' || mode === 'sd' || mode === 'menhol'){ placeNode(e.latlng, mode); return; }
+      if(mode === 'cable') return;
+      line.openPopup(e.latlng);
+    });
     edgeLineIndex[edge.id] = line;
   }
 
@@ -939,7 +1013,7 @@
   function edgePopupHtml(edge){
     const rows = edge.cables.map((c,i)=>`${i+1}. ${hatCapLabel(c.capacity,c.cableType)} — ${c.cableType==='fiber'?'Fiber':'Bakır'}`).join('<br>');
     const installLabel = edge.installType === 'yeralti' ? 'Yeraltı' : 'Havai';
-    return `<b>Kablolar</b> <span style="color:#555;">(${installLabel})</span><br>${rows}
+    return `<b>Kablolar: ${escapeHtml(cableSummary(edge.cables))}</b> <span style="color:#555;">(${installLabel})</span><br>${rows}
       <div class="popup-actions">
         <button class="pa-cable" data-a="add">+ Kablo Ekle</button>
         <button class="pa-box" data-a="edit">Düzenle</button>
@@ -956,48 +1030,15 @@
     if(addBtn) addBtn.onclick = ()=>{
       line.closePopup();
       const a = state.nodes.find(n=>n.id===edge.fromId), b = state.nodes.find(n=>n.id===edge.toId);
-      openCableForm(a,b);
+      openEdgeForm(a,b,edge,true);
     };
-    if(editBtn) editBtn.onclick = ()=>{ line.closePopup(); openEdgeEditForm(edge); };
+    if(editBtn) editBtn.onclick = ()=>{ line.closePopup(); const a = state.nodes.find(n=>n.id===edge.fromId), b = state.nodes.find(n=>n.id===edge.toId); openEdgeForm(a,b,edge,false); };
     if(delBtn) delBtn.onclick = ()=>{
       line.closePopup();
       state.edges = state.edges.filter(e=>e.id!==edge.id);
-      map.removeLayer(line);
+      layerEdges.removeLayer(line);
       save();
       toast("Hat silindi");
-    };
-  }
-
-  function openEdgeEditForm(edge){
-    const current = edge.installType === 'yeralti' ? 'yeralti' : 'havai';
-    const overlay = buildOverlay(`
-      <h2>Hat Bilgisi</h2>
-      <div class="field">
-        <label>Tesis Şekli</label>
-        <div class="chip-row" id="ef-install">
-          <button type="button" class="chip ${current==='havai'?'selected':''}" data-v="havai">Havai</button>
-          <button type="button" class="chip ${current==='yeralti'?'selected':''}" data-v="yeralti">Yeraltı</button>
-        </div>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-secondary" id="ef-cancel">Kapat</button>
-        <button class="btn btn-primary" id="ef-save">Kaydet</button>
-      </div>
-    `);
-    let selInstall = current;
-    overlay.querySelectorAll('#ef-install .chip').forEach(chip=>{
-      chip.onclick = ()=>{
-        overlay.querySelectorAll('#ef-install .chip').forEach(c=>c.classList.remove('selected'));
-        chip.classList.add('selected'); selInstall = chip.getAttribute('data-v');
-      };
-    });
-    overlay.querySelector('#ef-cancel').onclick = ()=>closeOverlay(overlay);
-    overlay.querySelector('#ef-save').onclick = ()=>{
-      edge.installType = selInstall;
-      save();
-      renderEdge(edge);
-      closeOverlay(overlay);
-      toast("Kaydedildi");
     };
   }
 
@@ -1006,6 +1047,7 @@
   }
 
   function labelOf(node){
+    if(node.type==='menhol') return 'Menhol' + (node.label? ' M-'+node.label : '');
     return (node.type==='direk'?'Direk':node.type==='sd'?'Saha Dolabı':'Bina N.') + (node.label? ' '+node.label : '');
   }
 
@@ -1256,7 +1298,7 @@
       <div class="btn-row"><button class="btn btn-secondary" id="sm-new">+ Yeni Lokal</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-env">Kutu Abone Envanteri</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-envjson">Envanteri JSON Aktar</button></div>
-      <div class="btn-row"><button class="btn btn-secondary" id="sm-direk">Direk Numaralarını Kontrol Et</button></div>
+      <div class="btn-row"><button class="btn btn-secondary" id="sm-direk">Direk / Menhol Numaralarını Kontrol Et</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-rename">Lokal/Santral/SD Değiştir</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-backup">💾 Yedekle</button><button class="btn btn-secondary" id="sm-restore">📂 Yedekten Geri Yükle</button></div>
       <div class="btn-row"><button class="btn btn-secondary" id="sm-user">Ad Soyad Değiştir</button></div>
@@ -1498,9 +1540,9 @@
     return 2*R*Math.asin(Math.sqrt(h));
   }
   function kmzOzet(){
-    const o={direk:0,bina:0,sd:0,kutu:0,splitter:0,tampon:0,hat:0,kablo:0,bakir:0,fiber:0,uzunluk:0};
+    const o={direk:0,bina:0,sd:0,menhol:0,menholT:0,ycikis:0,yeraltiHat:0,havaiHat:0,yeraltiM:0,kutu:0,splitter:0,tampon:0,hat:0,kablo:0,bakir:0,fiber:0,uzunluk:0};
     state.nodes.forEach(n=>{
-      if(n.type==='direk') o.direk++; else if(n.type==='sd') o.sd++; else o.bina++;
+      if(n.type==='direk'){ o.direk++; if(n.yeraltiCikis) o.ycikis++; } else if(n.type==='sd') o.sd++; else if(n.type==='menhol'){ if(n.durum==='tahmini') o.menholT++; else o.menhol++; } else o.bina++;
       if(n.box){ if(n.box.cableType==='fiber') o.splitter++; else o.kutu++; if(n.box.parentBoxNodeId) o.tampon++; }
     });
     state.edges.forEach(e=>{
@@ -1510,22 +1552,27 @@
       const d=distM(a,b);
       e.cables.forEach(c=>{ o.kablo++; if(c.cableType==='fiber') o.fiber++; else o.bakir++; });
       o.uzunluk+=d;
+      if(e.installType==='yeralti'){ o.yeraltiHat++; o.yeraltiM+=d; } else o.havaiHat++;
     });
+    o.yeraltiM=Math.round(o.yeraltiM);
     o.uzunluk=Math.round(o.uzunluk);
-    o.toplam=o.direk+o.bina+o.kutu+o.splitter+o.hat;
+    o.toplam=o.direk+o.bina+o.menhol+o.kutu+o.splitter+o.hat; // tahmini menhol sayılmaz
     return o;
   }
   function buildKML(){
-    const direkPMs = [], binaPMs = [], sdPMs = [], kutuPMs = [], hatPMs = [];
+    const direkPMs = [], binaPMs = [], sdPMs = [], menholPMs = [], kutuPMs = [], hatPMs = [];
     state.nodes.forEach(n=>{
       const name = labelOf(n);
       const ext = `<ExtendedData>
-        <Data name="Tip"><value>${n.type==='direk'?'Direk':n.type==='sd'?'SahaDolabi':'BinaNoktasi'}</value></Data>
+        <Data name="Tip"><value>${n.type==='direk'?'Direk':n.type==='sd'?'SahaDolabi':n.type==='menhol'?'Menhol':'BinaNoktasi'}</value></Data>${n.type==='menhol'?`
+        <Data name="MenholNo"><value>M-${xmlEsc(n.label)}</value></Data>
+        <Data name="Durum"><value>${n.durum==='tahmini'?'Tahmini':'Goruldu'}</value></Data>`:''}${n.type==='direk'?`
+        <Data name="YeraltiCikis"><value>${n.yeraltiCikis?'Evet':'Hayir'}</value></Data>`:''}
         <Data name="BlokIsleme"><value>${n.type==='bina'?'Evet':'Hayir'}</value></Data>
         <Data name="Aciklama"><value>${xmlEsc(n.note)}</value></Data>
       </ExtendedData>`;
       const pm = `<Placemark><name>${xmlEsc(name)}</name>${ext}<Point><coordinates>${n.lng},${n.lat},0</coordinates></Point></Placemark>`;
-      if(n.type==='direk') direkPMs.push(pm); else if(n.type==='sd') sdPMs.push(pm); else binaPMs.push(pm);
+      if(n.type==='direk') direkPMs.push(pm); else if(n.type==='sd') sdPMs.push(pm); else if(n.type==='menhol') menholPMs.push(pm); else binaPMs.push(pm);
       if(n.box){
         const off = boxLatLng(n);
         const isFiber = n.box.cableType === 'fiber';
@@ -1554,6 +1601,12 @@
           <Data name="Kapasite"><value>${xmlEsc(c.capacity)}</value></Data>
           <Data name="KabloTipi"><value>${c.cableType==='fiber'?'Fiber':'Bakir'}</value></Data>
           <Data name="TesisSekli"><value>${e.installType==='yeralti'?'Yeralti':'Havai'}</value></Data>
+          <Data name="HatNo"><value>${xmlEsc(e.id)}</value></Data>
+          <Data name="KabloSirasi"><value>${i+1}</value></Data>
+          <Data name="KabloAdedi"><value>${e.cables.length}</value></Data>
+          <Data name="KabloListesi"><value>${xmlEsc(cableSummary(e.cables))}</value></Data>
+          <Data name="BaslangicNokta"><value>${xmlEsc(labelOf(a))}</value></Data>
+          <Data name="BitisNokta"><value>${xmlEsc(labelOf(b))}</value></Data>
         </ExtendedData>`;
         hatPMs.push(`<Placemark><name>${xmlEsc(name)}</name>${ext}<LineString><tessellate>1</tessellate><coordinates>${a.lng},${a.lat},0 ${b.lng},${b.lat},0</coordinates></LineString></Placemark>`);
       });
@@ -1571,6 +1624,13 @@
       <Data name="DirekSayisi"><value>${sayim.direk}</value></Data>
       <Data name="BinaNoktasiSayisi"><value>${sayim.bina}</value></Data>
       <Data name="SahaDolabiNoktaSayisi"><value>${sayim.sd}</value></Data>
+      <Data name="MenholSayisi"><value>${sayim.menhol}</value></Data>
+      <Data name="MenholTahminiSayisi"><value>${sayim.menholT}</value></Data>
+      <Data name="YeraltiCikisSayisi"><value>${sayim.ycikis}</value></Data>
+      <Data name="YeraltiHatSayisi"><value>${sayim.yeraltiHat}</value></Data>
+      <Data name="HavaiHatSayisi"><value>${sayim.havaiHat}</value></Data>
+      <Data name="YeraltiHatUzunlukM"><value>${sayim.yeraltiM}</value></Data>
+      <Data name="KmzFormatSurumu"><value>2</value></Data>
       <Data name="KutuSayisi"><value>${sayim.kutu}</value></Data>
       <Data name="SplitterSayisi"><value>${sayim.splitter}</value></Data>
       <Data name="TamponKutuSayisi"><value>${sayim.tampon}</value></Data>
@@ -1593,6 +1653,7 @@
 ${docExt}
 <Folder><name>Saha Dolabi</name>${sdPMs.join('')}</Folder>
 <Folder><name>Direkler</name>${direkPMs.join('')}</Folder>
+<Folder><name>Menholler</name>${menholPMs.join('')}</Folder>
 <Folder><name>Bina Noktalari (Blok Isleme)</name>${binaPMs.join('')}</Folder>
 <Folder><name>Kutular ve Splitterlar</name>${kutuPMs.join('')}</Folder>
 <Folder><name>Hatlar (Kablolar)</name>${hatPMs.join('')}</Folder>
@@ -1618,6 +1679,9 @@ ${docExt}
       "Direk: "+sayim.direk,
       "Bina noktası: "+sayim.bina,
       "Saha dolabı noktası: "+sayim.sd,
+      "Menhol (görülen): "+sayim.menhol+(sayim.menholT?" · tahmini: "+sayim.menholT:""),
+      "Yeraltı çıkışlı direk: "+sayim.ycikis,
+      "Hat: havai "+sayim.havaiHat+", yeraltı "+sayim.yeraltiHat+" ("+sayim.yeraltiM+" m)",
       "Kutu: "+sayim.kutu,
       "Splitter: "+sayim.splitter,
       "Hat: "+sayim.hat,
@@ -1848,12 +1912,12 @@ ${docExt}
     // Telefon ekranı şeması: başlık + harita + alt araç çubuğu. hl = vurgulanacak düğme(ler)
     phone(inner, hl, opt){
       opt = opt||{};
-      const btns = [['📍','Direk'],['🗄️','S. Dolabı'],['🏢','Bina N.'],['〰️','Kablo'],['📤','KMZ']];
+      const btns = [['📍','Direk'],['🗄️','S. Dolabı'],['⬛','Menhol'],['🏢','Bina N.'],['〰️','Kablo'],['📤','KMZ']];
       const tb = btns.map((b,i)=>{
-        const x = 8+i*41, on = (hl||[]).includes(i), kmz = i===4;
-        return `<rect x="${x}" y="262" width="37" height="30" rx="5" fill="${kmz?'#2e7d32':on?'#1f4e78':'#fff'}" stroke="${on?'#e67e22':'#ccc'}" stroke-width="${on?2.5:1}"/>
-          <text x="${x+18.5}" y="276" font-size="10" text-anchor="middle">${b[0]}</text>
-          <text x="${x+18.5}" y="288" font-size="6.5" text-anchor="middle" fill="${kmz||on?'#fff':'#222'}">${b[1]}</text>`;
+        const x = 6+i*35, on = (hl||[]).includes(i), kmz = i===5;
+        return `<rect x="${x}" y="262" width="32" height="30" rx="5" fill="${kmz?'#2e7d32':on?'#1f4e78':'#fff'}" stroke="${on?'#e67e22':'#ccc'}" stroke-width="${on?2.5:1}"/>
+          <text x="${x+16}" y="276" font-size="10" text-anchor="middle">${b[0]}</text>
+          <text x="${x+16}" y="288" font-size="6" text-anchor="middle" fill="${kmz||on?'#fff':'#222'}">${b[1]}</text>`;
       }).join('');
       const hdrHl = opt.menu ? `<circle cx="203" cy="20" r="11" fill="none" stroke="#e67e22" stroke-width="2.5"/>` : '';
       return `<svg viewBox="0 0 220 300" class="g-svg" role="img">
@@ -1868,7 +1932,9 @@ ${docExt}
         ${inner||''}${tb}</svg>`;
     },
     sd(x,y,l){ return `<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="4" fill="#00695c" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y+4}" font-size="10" text-anchor="middle">🗄️</text>${l?`<text x="${x}" y="${y+20}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
-    direk(x,y,l){ return `<circle cx="${x}" cy="${y}" r="8" fill="#1f4e78"/><text x="${x}" y="${y+3}" font-size="7" text-anchor="middle">📍</text>${l?`<text x="${x}" y="${y+17}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
+    direk(x,y,l,yc){ return `${yc?`<circle cx="${x}" cy="${y}" r="10.5" fill="none" stroke="#8e24aa" stroke-width="2.5"/>`:''}<circle cx="${x}" cy="${y}" r="8" fill="#1f4e78"/><text x="${x}" y="${y+3}" font-size="7" text-anchor="middle">📍</text>${l?`<text x="${x}" y="${y+17}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
+    menhol(x,y,l,t){ return `<rect x="${x-8}" y="${y-8}" width="16" height="16" rx="1.5" fill="${t?'#ffffffaa':'#37474f'}" stroke="${t?'#37474f':'#fff'}" stroke-width="1.6" ${t?'stroke-dasharray="3 2" opacity=".8"':''}/><text x="${x}" y="${y+3}" font-size="7.5" text-anchor="middle" fill="${t?'#37474f':'#fff'}" font-weight="700">M</text>${l?`<text x="${x}" y="${y+17}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
+    lbl(x,y,t){ const w=t.length*4.6+8; return `<rect x="${x-w/2}" y="${y-6}" width="${w}" height="11" rx="3" fill="#fff" stroke="#888" stroke-width=".6"/><text x="${x}" y="${y+2.5}" font-size="7" font-weight="700" text-anchor="middle">${t}</text>`; },
     bina(x,y,l){ return `<circle cx="${x}" cy="${y}" r="8" fill="#7c4a1e"/><text x="${x}" y="${y+3}" font-size="7" text-anchor="middle">🏢</text>${l?`<text x="${x}" y="${y+17}" font-size="7" text-anchor="middle" fill="#333">${l}</text>`:''}`; },
     kutu(x,y,c,f){ return `<rect x="${x-8}" y="${y-7}" width="${f?20:16}" height="14" rx="3" fill="${f?'#2e7d32':'#b45309'}"/><text x="${x+(f?2:0)}" y="${y+3}" font-size="6.5" fill="#fff" text-anchor="middle" font-weight="700">${c}</text>`; },
     line(x1,y1,x2,y2,c,dash,w){ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c||'#b45309'}" stroke-width="${w||3}" ${dash?'stroke-dasharray="6 5"':''} stroke-linecap="round"/>`; },
@@ -1912,7 +1978,7 @@ ${docExt}
         <li><b>Lokal etiketi:</b> açık olan kaydın Lokal · Santral / SD bilgisi.</li>
         <li><b>⋮ menüsü</b> (turuncu daire): Kayıtlarım, Yeni Lokal, Envanter, Yedekle, Direk numarası kontrolü, Sürüm notları ve bu kılavuz.</li>
         <li><b>🗺️</b> harita katmanı (Uydu / Sokak), <b>📍</b> konumumu göster.</li>
-        <li><b>Alt çubuk:</b> Direk, Saha Dolabı, Bina Noktası, Kablo ve KMZ üretme düğmeleri. Bir düğmeye dokununca o mod açılır (lacivert olur). Tekrar dokununca kapanır.</li>
+        <li><b>Alt çubuk:</b> Direk, Saha Dolabı, Menhol, Bina Noktası, Kablo ve KMZ üretme düğmeleri. Bir düğmeye dokununca o mod açılır (lacivert olur). Tekrar dokununca kapanır.</li>
       </ul>`});
     S.push({id:'sd', t:'3. Keşfe saha dolabından başlayın', h:`
       <p>Keşfin başladığı yer saha dolabıdır. Önce onu işaretleyin:</p>
@@ -1925,23 +1991,37 @@ ${docExt}
       ${G.phone(G.sd(50,200,'82 SD')+G.direk(95,170,'Direk 1')+G.direk(140,140,'Direk 2')+G.tap(165,105,'')+G.direk(165,105), [0])}
       ${G.sheet('Direk Bilgisi',[{label:'Sıra No (otomatik verildi)',input:'3',hl:true},{label:'Açıklama (opsiyonel)',input:''}],[['Kapat'],['Kaydet','#2e7d32']])}
       <p><b>🏢 Bina N.</b> (bina noktası / blok işleme) aynı şekilde eklenir; isim isteğe bağlıdır.</p>
-      <p class="g-tip">💡 Uydu görüntüsünde yeri tam seçemediyseniz sonra <b>Taşı</b> ile düzeltebilirsiniz (bkz. 8. bölüm).</p>`});
-    S.push({id:'kablo', t:'5. Kablo çekme', h:`
-      <ol><li><b>〰️ Kablo</b> düğmesine dokunun.</li><li>Kablonun başladığı noktaya dokunun (turuncu çerçeve olur) <b>①</b>.</li><li>Bittiği noktaya dokunun <b>②</b>.</li><li>Açılan pencerede <b>Bakır / Fiber</b> ve <b>kapasiteyi</b> seçip <b>Kaydet</b> deyin.</li></ol>
-      ${G.phone(G.line(60,200,110,160)+G.sd(60,200)+G.direk(110,160)+G.direk(160,120)+G.tap(110,160,1)+G.tap(160,120,2), [3])}
-      ${G.sheet('Kablo Bilgisi',[{text:'Saha Dolabı 82 SD → Direk 1 arası'},{label:'Kablo Tipi',chips:[['Bakır',1,1],['Fiber']]},{label:'Kapasite',input:"50'lik ▾"}],[['Vazgeç'],['Kaydet','#2e7d32']])}
-      <p><b>Aynı hatta ikinci kablo:</b> hattın çizgisine dokunun › <b>+ Kablo Ekle</b>. Hat kalınlaşır; açılan kutuda tüm kablolar listelenir.</p>
-      ${G.popup('Kablolar (Havai) · 1. 50\'lik — Bakır',[['+ Kablo Ekle','#2e7d32',1],['Düzenle','#1f4e78'],['Hattı Sil','#c0392b']])}
+      <p><b>Yeraltı çıkışı:</b> Kablo yeraltından bir direğe çıkıyorsa o direğe dokunun › <b>Düzenle</b> › <b>Yeraltı çıkışı</b> kutusunu işaretleyin. Direk mor halkalı görünür.</p>
+      <svg viewBox="0 0 220 60" class="g-svg g-small" role="img"><rect x="1" y="1" width="218" height="58" rx="8" fill="#e8ede5" stroke="#888"/>${G.line(30,30,95,30,'#b45309',1)}${G.line(95,30,170,30,'#b45309')}${G.menhol(30,30)}${G.direk(95,30,'',1)}${G.direk(170,30)}<text x="62" y="50" font-size="7" text-anchor="middle">yeraltı</text><text x="95" y="52" font-size="7" text-anchor="middle" fill="#8e24aa">çıkış</text><text x="132" y="50" font-size="7" text-anchor="middle">havai</text></svg>
+      <p class="g-tip">💡 Uydu görüntüsünde yeri tam seçemediyseniz sonra <b>Taşı</b> ile düzeltebilirsiniz (bkz. 'Düzenleme, taşıma, silme' bölümü).</p>`});
+    S.push({id:'menhol', t:'5. Menhol ekleme', h:`
+      <ol><li>Alt çubuktan <b>⬛ Menhol</b> düğmesine dokunun.</li><li>Haritada menholün yerine dokunun. Numara otomatik verilir: <b>M-1, M-2…</b></li>
+      <li><b>Durum</b> seçin: <b>Görüldü</b> ya da <b>Tahmini</b>. Menhol kayıpsa, asfalt altında kaldıysa ama yeri hemen hemen belliyse (örneğin kablonun direğe yeraltından çıktığı yer) <b>Tahmini</b> deyin.</li></ol>
+      ${G.phone(G.line(50,200,100,170,'#b45309',1)+G.line(100,170,150,140,'#b45309',1)+G.sd(50,200)+G.menhol(100,170,'M-1')+G.menhol(150,140,'M-2',1)+G.tap(150,140,''), [2])}
+      ${G.sheet('Menhol Bilgisi',[{label:'Menhol No (M-)',input:'2'},{label:'Durum',chips:[['Görüldü'],['Tahmini',1,1]]}],[['Kapat'],['Kaydet','#2e7d32']])}
+      <ul><li>Menhol haritada <b>kare</b> görünür (direkler yuvarlaktır). Tahmini menhol <b>soluk ve kesik çerçevelidir</b>.</li>
+      <li>KMZ'de yalnızca <b>görülen</b> menholler kontrol birimine sayılır; tahminiler ayrıca bildirilir.</li>
+      <li>Menhole kutu eklenmez; kablolar menholden menhole, direğe veya saha dolabına bağlanır.</li></ul>`});
+    S.push({id:'kablo', t:'6. Kablo çekme (güzergah)', h:`
+      <ol><li><b>〰️ Kablo</b> düğmesine dokunun.</li><li>Başlangıç noktasına dokunun (turuncu çerçeve olur) <b>①</b>.</li><li>Sıradaki noktaya dokunun <b>②</b>.</li>
+      <li>Açılan pencerede <b>Havai / Yeraltı</b> ve bu hattaki <b>kabloların listesini</b> girip <b>Kaydet</b> deyin. Aynı güzergahta birden çok kablo varsa <b>+ Kablo ekle</b> ile alt alta ekleyin (örn. 200'lük + 50'lik).</li></ol>
+      ${G.phone(G.line(60,200,110,160,'#b45309',1)+G.sd(60,200)+G.menhol(110,160)+G.direk(160,120)+G.tap(110,160,1)+G.tap(160,120,2), [4])}
+      ${G.sheet('Kablo / Hat Bilgisi',[{text:'Menhol M-1 → Direk 1 · liste önceki hattan kopyalandı'},{label:'Tesis Şekli',chips:[['Havai',1],['Yeraltı']]},{label:'Bu hattaki kablolar',input:"1.  Bakır   200'lük   ✕"},{input:"2.  Bakır   50'lik   ✕"},{text:'+ Kablo ekle (aynı güzergahta)'}],[['Vazgeç'],['Kaydet','#2e7d32']])}
+      <p><b>Hızlı ilerleme:</b> Hat kaydedilince bitiş noktası kendiliğinden yeni başlangıç olur (turuncu çerçeve). Güzergah boyunca yalnızca <b>sıradaki noktaya dokunmanız</b> yeterli. Son girdiğiniz kablo listesi ve havai/yeraltı seçimi sonraki hatta <b>hazır gelir</b>; değiştiyse düzeltin, sonrakilere yeni liste gelir.</p>
+      <p><b>Dallanma (bir menholden veya noktadan ikinci kol):</b> turuncu çerçeveli noktaya <b>tekrar dokunun</b> (seçim kalkar), sonra kolun başladığı menhole/noktaya dokunun ve yeni kola devam edin.</p>
+      ${G.phone(G.line(50,210,100,170,'#b45309',1)+G.line(100,170,160,170,'#b45309',1)+G.line(100,170,100,110,'#b45309')+G.sd(50,210)+G.menhol(100,170,'M-1')+G.menhol(160,170,'M-2')+G.direk(100,110,'Direk 1')+G.tap(100,170,1)+G.tap(100,110,2), [4])}
+      <p><b>Sonradan değiştirmek:</b> hattın çizgisine dokunun › <b>Düzenle</b> (liste ve havai/yeraltı) veya <b>+ Kablo Ekle</b>.</p>
+      ${G.popup('Kablolar: 200+50 (Yeraltı)',[['+ Kablo Ekle','#2e7d32'],['Düzenle','#1f4e78',1],['Hattı Sil','#c0392b']])}
       <p class="g-tip">💡 Kablo modunda noktalara dokunmak yalnızca seçim yapar, nokta penceresi açılmaz. Kablo işi bitince düğmeye tekrar dokunup modu kapatın.</p>`});
-    S.push({id:'havai', t:'6. Havai / Yeraltı ve çizgi renkleri', h:`
-      <p>Hat önce <b>Havai</b> olarak kaydedilir. Yeraltıysa hattın çizgisine dokunun › <b>Düzenle</b> › <b>Tesis Şekli: Yeraltı</b> › Kaydet.</p>
+    S.push({id:'havai', t:'7. Haritada hatlar nasıl görünür?', h:`
       <svg viewBox="0 0 220 120" class="g-svg" role="img"><rect x="1" y="1" width="218" height="118" rx="10" fill="#e8ede5" stroke="#888"/>
         ${G.line(20,25,90,25,'#b45309')}<text x="100" y="28" font-size="8">Bakır, havai (düz turuncu)</text>
-        ${G.line(20,48,90,48,'#b45309',1)}<text x="100" y="51" font-size="8">Bakır, yeraltı (kesikli)</text>
+        ${G.line(20,48,90,48,'#b45309',1)}<text x="100" y="51" font-size="8">Yeraltı (kesikli)</text>
         ${G.line(20,71,90,71,'#2e7d32')}<text x="100" y="74" font-size="8">Fiber (yeşil)</text>
-        ${G.line(20,94,90,94,'#6b7280',0,6)}<text x="100" y="97" font-size="8">Karışık / çok kablo (gri, kalın)</text></svg>
-      ${G.sheet('Hat Bilgisi',[{label:'Tesis Şekli',chips:[['Havai'],['Yeraltı',1,1]]}],[['Kapat'],['Kaydet','#2e7d32']])}`});
-    S.push({id:'kutu', t:'7. Kutu / Splitter ve abone envanteri', h:`
+        ${G.line(20,94,90,94,'#6b7280')}<text x="100" y="97" font-size="8">Bakır + fiber aynı hatta (gri)</text></svg>
+      <p>Çizgi kalınlığı her hatta aynıdır; kapasite kalınlıkla gösterilmez. Haritayı <b>yakınlaştırınca</b> her hattın ortasında kablo listesi küçük bir etiketle yazar: örneğin <b>200+50</b> (iki bakır kablo) veya <b>24F</b> (24'lük fiber).</p>
+      <svg viewBox="0 0 220 60" class="g-svg g-small" role="img"><rect x="1" y="1" width="218" height="58" rx="8" fill="#e8ede5" stroke="#888"/>${G.line(30,30,110,30,'#b45309',1)}${G.line(110,30,190,30,'#b45309')}${G.menhol(30,30)}${G.direk(110,30,'',1)}${G.direk(190,30)}${G.lbl(70,22,'200+50')}${G.lbl(150,22,'50')}</svg>`});
+    S.push({id:'kutu', t:'8. Kutu / Splitter ve abone envanteri', h:`
       <ol><li>Kutunun bağlı olduğu direğe veya bina noktasına dokunun › <b>Kutu Ekle</b>.</li>
       <li><b>Bakır</b> seçilirse kutu (10/20/30'luk), <b>Fiber</b> seçilirse splitter (1/8, 1/16) olur. Adını / kodunu yazın (örn. A.7).</li>
       <li>Başka bir kutudan besleniyorsa <b>Tampon: Evet</b> deyip hangi kutudan beslendiğini seçin.</li></ol>
@@ -1949,21 +2029,21 @@ ${docExt}
       <p>Kutu haritada direğin hemen yanında küçük bir kare olarak görünür: <b>turuncu</b> kutu, <b>yeşil</b> splitter. Üzerindeki sayı kapasitedir.</p>
       <p><b>Abone envanteri:</b> kutuya dokunun › <b>Abone Envanteri</b>. Her port için durum (Boş / Dolu / Arızalı / Rezerve), hizmet numarası ve not girilir. Abone adı, telefon ve adres <b>girilmez</b>.</p>
       ${G.popup('Kutu A.7 (10\'luk)',[['Taşı','#e67e22'],['Düzenle','#1f4e78'],['Abone Envanteri','#2e7d32',1],['Sil','#c0392b']])}
-      <p>Envanter KMZ'ye girmez; ayrı dosya olarak ⋮ › <b>Envanteri JSON Aktar</b> ile gönderilir (gönderme adımları 10. bölümdeki gibidir).</p>`});
-    S.push({id:'duzen', t:'8. Düzenleme, taşıma, silme', h:`
+      <p>Envanter KMZ'ye girmez; ayrı dosya olarak ⋮ › <b>Envanteri JSON Aktar</b> ile gönderilir (gönderme adımları KMZ bölümündeki gibidir).</p>`});
+    S.push({id:'duzen', t:'9. Düzenleme, taşıma, silme', h:`
       <p>Haritadaki bir noktaya dokununca küçük bir kutu açılır:</p>
       ${G.popup('Direk — 7',[['Taşı','#e67e22',1],['Kutu Ekle','#1f4e78'],['Düzenle','#1f4e78'],['Sil','#c0392b']])}
       <ul><li><b>Taşı:</b> noktayı parmağınızla sürükleyip doğru yere bırakın. Bağlı kablolar da onunla gelir.</li>
       <li><b>Düzenle:</b> numara / isim, açıklama ve (bina ile saha dolabı için) tür değiştirilir.</li>
       <li><b>Sil:</b> nokta, üzerindeki kutu ve bağlı kablolar silinir. Geri alınamaz.</li>
-      <li>Hat için: çizgiye dokunun › <b>Düzenle</b> (havai/yeraltı) veya <b>Hattı Sil</b>.</li>
+      <li>Hat için: çizgiye (veya hemen yanına) dokunun › <b>Düzenle</b> (kablo listesi, havai/yeraltı) veya <b>Hattı Sil</b>.</li>
       <li>Lokal, Santral veya SD yanlış girildiyse: ⋮ › <b>Lokal/Santral/SD Değiştir</b>.</li></ul>`});
-    S.push({id:'numara', t:'9. Direk numaraları', h:`
-      <ul><li>Numara otomatik verilir: kayıttaki <b>en büyük numara + 1</b>. Araya direk silseniz de numara tekrar etmez.</li>
+    S.push({id:'numara', t:'10. Direk numaraları', h:`
+      <ul><li>Numara otomatik verilir: kayıttaki <b>en büyük numara + 1</b>. Araya direk silseniz de numara tekrar etmez. Menholler de aynı kuralla <b>M-1, M-2…</b> numaralanır.</li>
       <li>Numarayı elle değiştirebilirsiniz. Girdiğiniz numara başka bir direkte varsa uygulama uyarır ve boştaki numarayı önerir.</li>
-      <li>Eski sürümlerde açılmış kayıtlarda aynı numaralı direkler olabilir. <b>KMZ</b>'ye basınca uygulama bunları listeler: <b>Düzelt ve KMZ Üret</b> derseniz ilk konulan direk numarasını korur, diğerlerine yeni numara verilir ve değişenler gösterilir. Aynı kontrol ⋮ › <b>Direk Numaralarını Kontrol Et</b> ile de yapılır.</li></ul>
+      <li>Eski sürümlerde açılmış kayıtlarda aynı numaralı direkler olabilir. <b>KMZ</b>'ye basınca uygulama bunları listeler: <b>Düzelt ve KMZ Üret</b> derseniz ilk konulan direk numarasını korur, diğerlerine yeni numara verilir ve değişenler gösterilir. Aynı kontrol ⋮ › <b>Direk / Menhol Numaralarını Kontrol Et</b> ile de yapılır.</li></ul>
       ${G.sheet('Direk 12 zaten var',[{text:'Bu numara başka bir direğe verilmiş.'}],[['Numarayı Değiştir'],['16 Numarasını Ver','#2e7d32',1]])}`});
-    S.push({id:'kmz', t:'10. KMZ üretme ve mail ile gönderme', h:`
+    S.push({id:'kmz', t:'11. KMZ üretme ve mail ile gönderme', h:`
       <ol><li>Alt çubuktaki yeşil <b>📤 KMZ</b> düğmesine dokunun.</li>
       <li><b>1. Dosyayı kaydet:</b> KMZ telefonun <b>İndirilenler</b> klasörüne kaydedilir.</li>
       <li><b>2. Mail taslağını aç:</b> alıcı, konu ve mail metni hazır gelir.</li>
@@ -1972,19 +2052,19 @@ ${docExt}
       ${G.sheet('',[{text:'Dosya İndirilenler klasörüne kaydedilir.'}],[['2. Mail taslağını aç','#2e7d32',1]])}
       <p class="g-tip">💡 Telefon tarayıcısı KMZ dosyasının doğrudan paylaşılmasına izin vermediği için dosya maile elle eklenir. Dosya adında santral, SD, lokal ve tarih vardır; en yeni tarihliyi seçin.</p>
       <p>KMZ'yi düzeltip tekrar gönderebilirsiniz; aynı kayıt olduğu kontrol panelinde anlaşılır, çift sayılmaz.</p>`});
-    S.push({id:'kayit', t:'11. Kayıtlarım (birden çok lokal)', h:`
+    S.push({id:'kayit', t:'12. Kayıtlarım (birden çok lokal)', h:`
       <ul><li>Her lokal ayrı bir kayıttır. Yeni iş için ⋮ › <b>+ Yeni Lokal</b>; eski kayıt silinmez.</li>
       <li>⋮ › <b>Kayıtlarım</b> listesinden eski bir kaydı <b>Aç</b>ıp kaldığınız yerden devam edebilirsiniz.</li>
       <li>Her şey her dokunuşta telefona otomatik kaydedilir; ayrıca "kaydet" demeniz gerekmez.</li>
       <li>60 günden eski kayıtlar için açılışta "KMZ'yi gönderdiniz mi?" diye sorulur: <b>Sil</b> veya <b>Sakla</b>.</li></ul>`});
-    S.push({id:'yedek', t:'12. Yedekle ve yedekten geri yükle', h:`
+    S.push({id:'yedek', t:'13. Yedekle ve yedekten geri yükle', h:`
       <p>Kayıtlar yalnızca bu telefonun tarayıcısında durur. Telefon değişirse ya da tarayıcı verileri silinirse kaybolur. Bu yüzden <b>haftada en az bir kez yedek alın</b>.</p>
       <ol><li>⋮ › <b>💾 Yedekle</b>: tüm kayıtlar tek bir dosyaya (<i>cbs-guzergah-yedek_…json</i>) İndirilenler klasörüne kaydedilir.</li>
       <li>Yedek dosyasını kendinize mail atın veya bilgisayara kopyalayın.</li>
       <li>Geri almak için: ⋮ › <b>📂 Yedekten Geri Yükle</b> › dosyayı seçin.</li></ol>
       ${G.sheet('Yedekten Geri Yükle',[{text:'Yedekte 3 kayıt var (cihazda 1 kayıt)'},{text:'Birleştir: cihazdakiler korunur, yenileri eklenir.'},{text:'Üzerine Yaz: cihazdakiler silinir, yedektekiler yüklenir.'}],[['Üzerine Yaz','#c0392b'],['Birleştir','#2e7d32',1]])}
       <p>Emin değilseniz <b>Birleştir</b>'i seçin; telefondaki hiçbir kayıt silinmez. Menüde son yedek tarihi yazar; 7 günü geçince kırmızıya döner.</p>`});
-    S.push({id:'sss', t:'13. Sık sorunlar', h:`
+    S.push({id:'sss', t:'14. Sık sorunlar', h:`
       <dl class="g-faq">
       <dt>Uygulama eski sürümde kaldı / yenilik görünmüyor.</dt><dd>Başlıktaki <b>⟳ Yenile</b>'ye dokunun. Kayıtlarınız silinmez.</dd>
       <dt>Kayıtlarım kayboldu.</dt><dd>Chrome'da "çerezler ve site verileri" silindiyse kayıtlar gider. Yedeğiniz varsa ⋮ › Yedekten Geri Yükle. Tarayıcıyı temizlerken yalnızca <b>önbelleği</b> silin.</dd>
@@ -1993,6 +2073,8 @@ ${docExt}
       <dt>Maile dosya ekleyemiyorum.</dt><dd>Önce "1. Dosyayı kaydet"e basın; sonra mailde 📎 › İndirilenler klasöründen dosyayı seçin. Dosya .kmz (envanter için .json) uzantılı olmalı.</dd>
       <dt>Yanlış yere nokta koydum.</dt><dd>Noktaya dokunun › <b>Taşı</b> veya <b>Sil</b>. Silince numara boşa düşer; yeni direk en büyük numaradan devam eder.</dd>
       <dt>Kablo bağlanmıyor.</dt><dd>Önce 〰️ Kablo modunu açın, sonra iki noktaya sırayla dokunun. Boş alana dokunmak bir şey yapmaz.</dd>
+      <dt>Kablo yanlış noktadan devam ediyor.</dt><dd>Kablo modunda bitiş noktası otomatik yeni başlangıç olur. Başka yerden devam etmek için turuncu çerçeveli noktaya tekrar dokunun, sonra yeni başlangıca dokunun.</dd>
+      <dt>Menholü bulamadım.</dt><dd>Yerini tahmin edebiliyorsanız menholü koyun ve Durum: <b>Tahmini</b> seçin. Kontrol birimine sayılmaz ama güzergahta yer alır.</dd>
       </dl>`});
     return S;
   }
